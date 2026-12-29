@@ -36,14 +36,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install zstd
-        run: sudo apt-get update && sudo apt-get install -y zstd
+        run: sudo apt-get update && sudo apt-get install -y g++-14 zstd
       - name: Compile all 10 C++ provers & verifiers with GCC 14 (-Wall -Wextra -Wpedantic -Wshadow -Wconversion -Werror)
         run: |
-          g++ --version
+          g++-14 --version
           for f in scripts/check_18_and_17_to_105.cpp scripts/classify_m65_17.cpp scripts/classify_m65_16.cpp scripts/push_17_to_105.cpp scripts/bound_all_16_fast.cpp scripts/finish_m75_105.cpp certificates/emit_s6_cert.cpp certificates/emit_m75_cert.cpp certificates/verify_full_cert.cpp; do
-            g++ -std=c++17 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Werror -O2 -fopenmp "$f" -o /tmp/test_bin
+            g++-14 -std=c++17 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Werror -O2 -fopenmp "$f" -o /tmp/test_bin
           done
-          g++ -std=c++17 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Werror -O2 certificates/verify_s6_cert.cpp -o certificates/verify_s6_cert
+          g++-14 -std=c++17 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Werror -O2 certificates/verify_s6_cert.cpp -o certificates/verify_s6_cert
       - name: Zero-search verification of all 3 S_6 classifications (s6_cert.bin.zst)
         working-directory: certificates
         run: |
@@ -58,13 +58,13 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update && sudo apt-get install -y zstd
+      - run: sudo apt-get update && sudo apt-get install -y g++-14 zstd
       - name: Download m75_cert.bin.zst from v2.0.0 Release and verify all 3,479 cases (ZERO search)
         working-directory: certificates
         run: |
           gh release download v2.0.0 --repo "${{ github.repository }}" --pattern "m75_cert.bin.zst"
           sha256sum -c SHA256SUMS --ignore-missing
-          g++ -std=c++17 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Werror -O2 -fopenmp verify_full_cert.cpp -o verify_full_cert
+          g++-14 -std=c++17 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Werror -O2 -fopenmp verify_full_cert.cpp -o verify_full_cert
           ./verify_full_cert m75_cert.bin.zst
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

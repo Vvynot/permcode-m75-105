@@ -38,7 +38,7 @@ int cycle_type_id6(const uint8_t a[6], const uint8_t b[6]) {
         while (!vis[j]) { vis[j] = true; j = p[j]; len++; }
         cyc[nc++] = len;
     }
-    sort(cyc, cyc + nc, greater<int>());
+    for (int i = 1; i < nc; ++i) { int v = cyc[i], j = i; while (j > 0 && cyc[j - 1] < v) { cyc[j] = cyc[j - 1]; --j; } cyc[j] = v; }
     if (nc == 3 && cyc[0] == 2 && cyc[1] == 2 && cyc[2] == 2) return 0;
     if (nc == 2 && cyc[0] == 3 && cyc[1] == 3) return 1;
     if (nc == 2 && cyc[0] == 4 && cyc[1] == 2) return 2;
