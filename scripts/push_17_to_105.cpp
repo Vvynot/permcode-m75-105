@@ -13,9 +13,9 @@ struct FastThreshMC {
     int solve_ge(const vector<array<uint8_t, 7>>& U, int lb) {
         nv = (int)U.size();
         if (nv <= lb) return lb;
-        assert(nv <= 320);
+        if (nv > 320) { cerr << "ERROR: nv=" << nv << " exceeds 320\n"; exit(1); }
         nwords = (nv + 63) >> 6;
-        for (int i = 0; i < nv; ++i) memset(g[i], 0, sizeof(uint64_t)*nwords);
+        for (int i = 0; i < nv; ++i) memset(g[i], 0, sizeof(uint64_t) * static_cast<size_t>(nwords));
         for (int i = 0; i < nv; ++i) for (int j = i+1; j < nv; ++j) {
             int eq = 0; for (int k = 0; k < 7; ++k) eq += (U[i][k] == U[j][k]);
             if (eq <= 2) { g[i][j>>6] |= (1ULL<<(j&63)); g[j][i>>6] |= (1ULL<<(i&63)); }
@@ -36,7 +36,7 @@ struct FastThreshMC {
         int k = 0, col = 0;
         while (k < sz) {
             col++;
-            uint64_t avail[5]; memcpy(avail, rem, sizeof(uint64_t)*nwords);
+            uint64_t avail[5]; memcpy(avail, rem, sizeof(uint64_t) * static_cast<size_t>(nwords));
             for (int w = 0; w < nwords; ++w) while (avail[w]) {
                 int bit = __builtin_ctzll(avail[w]), v = (w<<6)|bit;
                 order[k] = v; color[k] = col; k++;
@@ -60,8 +60,8 @@ struct CliqueEnumU {
     vector<int> cur;
     vector<vector<int>> found;
     void init(const vector<array<uint8_t, 7>>& U) {
-        nv = (int)U.size(); assert(nv <= 320); nwords = (nv + 63) >> 6;
-        for (int i = 0; i < nv; ++i) memset(g[i], 0, sizeof(uint64_t)*nwords);
+        nv = (int)U.size(); if (nv > 320) { cerr << "ERROR: nv=" << nv << " exceeds 320\n"; exit(1); } nwords = (nv + 63) >> 6;
+        for (int i = 0; i < nv; ++i) memset(g[i], 0, sizeof(uint64_t) * static_cast<size_t>(nwords));
         for (int i = 0; i < nv; ++i) for (int j = i+1; j < nv; ++j) {
             int eq = 0; for (int k = 0; k < 7; ++k) eq += (U[i][k] == U[j][k]);
             if (eq <= 2) { g[i][j>>6] |= (1ULL<<(j&63)); g[j][i>>6] |= (1ULL<<(i&63)); }
@@ -77,7 +77,7 @@ struct CliqueEnumU {
         int k = 0, col = 0;
         while (k < sz) {
             col++;
-            uint64_t avail[5]; memcpy(avail, rem, sizeof(uint64_t)*nwords);
+            uint64_t avail[5]; memcpy(avail, rem, sizeof(uint64_t) * static_cast<size_t>(nwords));
             for (int w = 0; w < nwords; ++w) while (avail[w]) {
                 int bit = __builtin_ctzll(avail[w]), v = (w<<6)|bit;
                 order[k] = v; color[k] = col; k++;
@@ -104,7 +104,7 @@ struct CliqueEnumU {
 };
 
 int main() {
-    omp_set_num_threads(4);
+    if (!getenv("OMP_NUM_THREADS")) omp_set_num_threads(min(4, omp_get_max_threads()));
     uint8_t p[6] = {0,1,2,3,4,5};
     int idx = 0;
     do { memcpy(p6[idx++], p, 6); } while (next_permutation(p, p + 6));
@@ -117,12 +117,13 @@ int main() {
 
     vector<vector<int>> codes17;
     ifstream fin("all_m65_17.txt");
+    if (!fin.is_open()) { cerr << "ERROR: cannot open all_m65_17.txt\n"; return 1; }
     string line;
     while (getline(fin, line)) {
         if (line.empty()) continue;
         istringstream iss(line);
         vector<int> c; int x;
-        while (iss >> x) c.push_back(x);
+        while (iss >> x) { if (x < 0 || x >= N6) { cerr << "ERROR: invalid perm id " << x << "\n"; return 1; } c.push_back(x); }
         codes17.push_back(c);
     }
 
@@ -135,7 +136,7 @@ int main() {
         vector<array<uint8_t, 7>> A;
         for (int id : codes17[ci]) {
             array<uint8_t, 7> a; a[0] = 0;
-            for (int k = 0; k < 6; ++k) a[k+1] = p6[id][k] + 1;
+            for (int k = 0; k < 6; ++k) a[k+1] = static_cast<uint8_t>(p6[id][k] + 1);
             A.push_back(a);
         }
         int sum_ub = 17;
@@ -170,7 +171,7 @@ int main() {
         vector<array<uint8_t, 7>> A;
         for (int id : codes17[ci]) {
             array<uint8_t, 7> a; a[0] = 0;
-            for (int k = 0; k < 6; ++k) a[k+1] = p6[id][k] + 1;
+            for (int k = 0; k < 6; ++k) a[k+1] = static_cast<uint8_t>(p6[id][k] + 1);
             A.push_back(a);
         }
         vector<vector<array<uint8_t, 7>>> U(7);

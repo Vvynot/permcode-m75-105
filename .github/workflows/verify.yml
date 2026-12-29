@@ -1,0 +1,70 @@
+name: Verify Lean 4 Core, Zero-Warning C++, and Zero-Search S_6 Certificate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verify-lean:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Fetch Mathlib cache and build Lean 4 proof
+        working-directory: lean
+        run: |
+          lake exe cache get
+          lake build MathProof.PermCodeM75
+      - name: Audit forbidden tokens and axioms
+        working-directory: lean
+        run: |
+          ! grep -nE '^[[:space:]]*(sorry|admit|axiom|unsafe)\b|\bnative_decide\b' MathProof/PermCodeM75.lean | grep -vE '^[0-9]+:[[:space:]]*(--|/-|\*)'
+          lake env lean --stdin << 'LEAN'
+          import MathProof.PermCodeM75
+          #print axioms PermCodeM75.m75_lower_bound_78
+          #print axioms PermCodeM75.clique_split_slice_upper_bound
+          #print axioms PermCodeM75.m75_slice_decomposition_bound
+          LEAN
+
+  verify-cpp-and-s6-cert:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install zstd
+        run: sudo apt-get update && sudo apt-get install -y zstd
+      - name: Compile all 10 C++ provers & verifiers with GCC 14 (-Wall -Wextra -Wpedantic -Wshadow -Wconversion -Werror)
+        run: |
+          g++ --version
+          for f in scripts/check_18_and_17_to_105.cpp scripts/classify_m65_17.cpp scripts/classify_m65_16.cpp scripts/push_17_to_105.cpp scripts/bound_all_16_fast.cpp scripts/finish_m75_105.cpp certificates/emit_s6_cert.cpp certificates/emit_m75_cert.cpp certificates/verify_full_cert.cpp; do
+            g++ -std=c++17 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Werror -O2 -fopenmp "$f" -o /tmp/test_bin
+          done
+          g++ -std=c++17 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Werror -O2 certificates/verify_s6_cert.cpp -o certificates/verify_s6_cert
+      - name: Zero-search verification of all 3 S_6 classifications (s6_cert.bin.zst)
+        working-directory: certificates
+        run: |
+          zstd -dc s6_cert.bin.zst > s6_cert.bin
+          ./verify_s6_cert s6_cert.bin
+          rm -f s6_cert.bin verify_s6_cert
+      - run: sha256sum -c SHA256SUMS
+
+  verify-full-3479-cases:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y zstd
+      - name: Download m75_cert.bin.zst from v2.0.0 Release and verify all 3,479 cases (ZERO search)
+        working-directory: certificates
+        run: |
+          gh release download v2.0.0 --repo "${{ github.repository }}" --pattern "m75_cert.bin.zst"
+          sha256sum -c SHA256SUMS --ignore-missing
+          g++ -std=c++17 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Werror -O2 -fopenmp verify_full_cert.cpp -o verify_full_cert
+          ./verify_full_cert m75_cert.bin.zst
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

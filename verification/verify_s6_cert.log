@@ -1,0 +1,7 @@
+[1/2] PASS: All 3 S_6 catalogs valid (12, 229, 6431), 0 size-18 codes extend to 19.
+  PASS k=18 completeness: branch_nodes=98465, indep_set_color_checks=349108, cliques_witnessed=153
+  PASS k=17 completeness: branch_nodes=301732, indep_set_color_checks=885774, cliques_witnessed=8738
+  PASS k=16 completeness: branch_nodes=1661705, indep_set_color_checks=3101345, cliques_witnessed=295865
+[2/2] ALL S_6 COMPLETENESS CERTIFICATES PASSED (ZERO SEARCH)!
+  PROVEN: M(6,5)=18; all_m65_18.txt (12), all_m65_17.txt (229), all_m65_16.txt (6431) are 100% complete.
+verify_s6_cert wall=6.66s

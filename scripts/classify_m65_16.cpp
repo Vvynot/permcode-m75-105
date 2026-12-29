@@ -13,7 +13,7 @@ int inv_s6[N6];
 
 int cycle_type_id6(const uint8_t a[6], const uint8_t b[6]) {
     uint8_t inva[6], p[6];
-    for (int i = 0; i < 6; ++i) inva[a[i]] = i;
+    for (int i = 0; i < 6; ++i) inva[a[i]] = static_cast<uint8_t>(i);
     for (int i = 0; i < 6; ++i) p[i] = inva[b[i]];
     bool vis[6] = {false};
     int cyc[6], nc = 0;
@@ -49,7 +49,7 @@ void init_s6() {
     do { memcpy(p6[idx++], p, 6); } while (next_permutation(p, p + 6));
     for (int i = 0; i < N6; ++i) {
         uint8_t ip[6];
-        for (int k = 0; k < 6; ++k) ip[p6[i][k]] = k;
+        for (int k = 0; k < 6; ++k) ip[p6[i][k]] = static_cast<uint8_t>(k);
         inv_s6[i] = lookup_p6(ip);
         for (int j = 0; j < N6; ++j) {
             uint8_t prod[6];
@@ -72,7 +72,7 @@ void init_s6() {
         for (int g = 0; g < N6; ++g) {
             if (mul_s6[mul_s6[g][z]][inv_s6[g]] == rep_c[c]) { conj_to_rep[z] = g; break; }
         }
-        assert(conj_to_rep[z] != -1);
+        if (conj_to_rep[z] == -1) { cerr << "ERROR: conj_to_rep missing for z=" << z << "\n"; exit(1); }
     }
 }
 
@@ -138,8 +138,10 @@ struct CliqueEnum16 {
 
     void init(const vector<int>& verts, int min_ct, int f0, int f1, int f2) {
         fixed0 = f0; fixed1 = f1; fixed2 = f2;
-        nv = (int)verts.size(); nwords = (nv + 63) >> 6;
-        for (int i = 0; i < nv; ++i) { orig_id[i] = verts[i]; memset(g[i], 0, sizeof(uint64_t)*nwords); }
+        nv = (int)verts.size();
+        if (nv > 550) { cerr << "ERROR: nv=" << nv << " exceeds 550\n"; exit(1); }
+        nwords = (nv + 63) >> 6;
+        for (int i = 0; i < nv; ++i) { orig_id[i] = verts[i]; memset(g[i], 0, sizeof(uint64_t) * static_cast<size_t>(nwords)); }
         for (int i = 0; i < nv; ++i) for (int j = i+1; j < nv; ++j)
             if (ctype_mat[orig_id[i]][orig_id[j]] >= min_ct) {
                 g[i][j>>6] |= (1ULL<<(j&63)); g[j][i>>6] |= (1ULL<<(i&63));
@@ -164,7 +166,7 @@ struct CliqueEnum16 {
         int k = 0, col = 0;
         while (k < sz) {
             col++;
-            uint64_t avail[10]; memcpy(avail, rem, sizeof(uint64_t)*nwords);
+            uint64_t avail[10]; memcpy(avail, rem, sizeof(uint64_t) * static_cast<size_t>(nwords));
             for (int w = 0; w < nwords; ++w) while (avail[w]) {
                 int bit = __builtin_ctzll(avail[w]), v = (w<<6)|bit;
                 order[k] = v; color[k] = col; k++;
@@ -198,9 +200,9 @@ struct FastThreshMC {
     int solve_ge(const vector<array<uint8_t, 7>>& U, int lb) {
         nv = (int)U.size();
         if (nv <= lb) return lb;
-        assert(nv <= 320);
+        if (nv > 320) { cerr << "ERROR: nv=" << nv << " exceeds 320\n"; exit(1); }
         nwords = (nv + 63) >> 6;
-        for (int i = 0; i < nv; ++i) memset(g[i], 0, sizeof(uint64_t)*nwords);
+        for (int i = 0; i < nv; ++i) memset(g[i], 0, sizeof(uint64_t) * static_cast<size_t>(nwords));
         for (int i = 0; i < nv; ++i) for (int j = i+1; j < nv; ++j) {
             int eq = 0; for (int k = 0; k < 7; ++k) eq += (U[i][k] == U[j][k]);
             if (eq <= 2) { g[i][j>>6] |= (1ULL<<(j&63)); g[j][i>>6] |= (1ULL<<(i&63)); }
@@ -221,7 +223,7 @@ struct FastThreshMC {
         int k = 0, col = 0;
         while (k < sz) {
             col++;
-            uint64_t avail[5]; memcpy(avail, rem, sizeof(uint64_t)*nwords);
+            uint64_t avail[5]; memcpy(avail, rem, sizeof(uint64_t) * static_cast<size_t>(nwords));
             for (int w = 0; w < nwords; ++w) while (avail[w]) {
                 int bit = __builtin_ctzll(avail[w]), v = (w<<6)|bit;
                 order[k] = v; color[k] = col; k++;
@@ -240,7 +242,7 @@ struct FastThreshMC {
 };
 
 int main() {
-    omp_set_num_threads(4);
+    if (!getenv("OMP_NUM_THREADS")) omp_set_num_threads(min(4, omp_get_max_threads()));
     init_s6();
     cout << "Enumerating ALL (6,5)-codes of EXACT size 16 in S_6 (up to S_6 x S_6)..." << endl;
     set<array<int, 16>> unique_16;
@@ -285,6 +287,7 @@ int main() {
          << " (total nodes=" << total_nodes << ")" << endl;
 
     ofstream fout("all_m65_16.txt");
+    if (!fout.is_open()) { cerr << "ERROR: cannot open all_m65_16.txt for writing\n"; return 1; }
     vector<array<int, 16>> codes16(unique_16.begin(), unique_16.end());
     for (const auto& C : codes16) {
         for (int i = 0; i < 16; ++i) fout << C[i] << (i == 15 ? "\n" : " ");
@@ -305,7 +308,7 @@ int main() {
         vector<array<uint8_t, 7>> A;
         for (int id : codes16[ci]) {
             array<uint8_t, 7> a; a[0] = 0;
-            for (int k = 0; k < 6; ++k) a[k+1] = p6[id][k] + 1;
+            for (int k = 0; k < 6; ++k) a[k+1] = static_cast<uint8_t>(p6[id][k] + 1);
             A.push_back(a);
         }
         int sum_ub = 16;
@@ -342,6 +345,7 @@ int main() {
     cout << "  Size-16 codes with sum_ub > 105: " << over105.size() << endl;
     cout << "=============================================" << endl;
     ofstream fhard("hard_m65_16.txt");
+    if (!fhard.is_open()) { cerr << "ERROR: cannot open hard_m65_16.txt for writing\n"; return 1; }
     for (int id : over105) fhard << id << "\n";
     return 0;
 }

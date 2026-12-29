@@ -14,7 +14,7 @@ struct BitsetMCSDecider {
 
     void init(const vector<array<uint8_t, 7>>& U) {
         nv = (int)U.size();
-        assert(nv <= MAXV);
+        if (nv > MAXV) { cerr << "ERROR: nv=" << nv << " exceeds MAXV=" << MAXV << "\n"; exit(1); }
         nwords = (nv + 63) >> 6;
         vector<array<uint64_t, SW>> tg(nv, array<uint64_t, SW>{});
         vector<int> deg(nv, 0);
@@ -41,7 +41,7 @@ struct BitsetMCSDecider {
                 while (m) { int u = (w << 6) | __builtin_ctzll(m); m &= m - 1; if (alive[u]) rdeg[u]--; }
             }
         }
-        for (int i = 0; i < nv; ++i) memset(g[i], 0, sizeof(uint64_t) * nwords);
+        for (int i = 0; i < nv; ++i) memset(g[i], 0, sizeof(uint64_t) * static_cast<size_t>(nwords));
         for (int i = 0; i < nv; ++i) {
             int oi = perm[i];
             for (int j = i + 1; j < nv; ++j) {
@@ -114,13 +114,13 @@ struct BitsetMCSDecider {
                     }
                     if (recolored) continue;
                 }
-                if (c > max_c) { max_c = c; assert(max_c < 64); memset(C[max_c], 0, sizeof(uint64_t) * nwords); }
+                if (c > max_c) { max_c = c; if (max_c >= 64) { cerr << "ERROR: max_c=" << max_c << " >= 64\n"; exit(1); } memset(C[max_c], 0, sizeof(uint64_t) * static_cast<size_t>(nwords)); }
                 C[c][v >> 6] |= (1ULL << (v & 63));
             }
         }
         if (max_c < k_min) return;
         uint64_t prefix[SW];
-        memcpy(prefix, P, sizeof(uint64_t) * nwords);
+        memcpy(prefix, P, sizeof(uint64_t) * static_cast<size_t>(nwords));
         for (int c = max_c; c >= k_min; --c) {
             for (int w = 0; w < nwords; ++w) prefix[w] &= ~C[c][w];
             for (int w = 0; w < nwords; ++w) {
@@ -164,7 +164,7 @@ struct CliqueEnum {
     vector<vector<int>> found;
 
     void init(const vector<array<uint8_t, 7>>& U) {
-        nv = (int)U.size(); assert(nv <= MAXV); nwords = (nv + 63) >> 6;
+        nv = (int)U.size(); if (nv > MAXV) { cerr << "ERROR: nv=" << nv << " exceeds MAXV=" << MAXV << "\n"; exit(1); } nwords = (nv + 63) >> 6;
         vector<array<uint64_t, SW>> tg(nv, array<uint64_t, SW>{});
         vector<int> deg(nv, 0);
         for (int i = 0; i < nv; ++i) for (int j = i + 1; j < nv; ++j) {
@@ -173,7 +173,7 @@ struct CliqueEnum {
         }
         vector<int> perm(nv); iota(perm.begin(), perm.end(), 0);
         sort(perm.begin(), perm.end(), [&](int a, int b){ return deg[a] > deg[b]; });
-        for (int i = 0; i < nv; ++i) { orig[i] = perm[i]; memset(g[i], 0, sizeof(uint64_t)*nwords); }
+        for (int i = 0; i < nv; ++i) { orig[i] = perm[i]; memset(g[i], 0, sizeof(uint64_t) * static_cast<size_t>(nwords)); }
         for (int i = 0; i < nv; ++i) for (int j = i + 1; j < nv; ++j) {
             int oi = perm[i], oj = perm[j];
             if ((tg[oi][oj>>6] >> (oj&63)) & 1ULL) {
@@ -191,10 +191,10 @@ struct CliqueEnum {
         }
         int need = exact_k - (int)cur.size();
         if (p_cnt < need) return;
-        uint64_t rem[SW]; memcpy(rem, P, sizeof(uint64_t)*nwords);
+        uint64_t rem[SW]; memcpy(rem, P, sizeof(uint64_t) * static_cast<size_t>(nwords));
         int order[MAXV], color[MAXV], k = 0, col = 0;
         while (k < p_cnt) {
-            col++; uint64_t avail[SW]; memcpy(avail, rem, sizeof(uint64_t)*nwords);
+            col++; uint64_t avail[SW]; memcpy(avail, rem, sizeof(uint64_t) * static_cast<size_t>(nwords));
             for (int w = 0; w < nwords; ++w) {
                 uint64_t a = avail[w];
                 while (a) {
@@ -206,7 +206,7 @@ struct CliqueEnum {
                 }
             }
         }
-        uint64_t prefix[SW]; memcpy(prefix, P, sizeof(uint64_t)*nwords);
+        uint64_t prefix[SW]; memcpy(prefix, P, sizeof(uint64_t) * static_cast<size_t>(nwords));
         for (int i = p_cnt - 1; i >= 0; --i) {
             if (color[i] < need) return;
             int v = order[i]; prefix[v>>6] &= ~(1ULL<<(v&63));
@@ -229,7 +229,7 @@ struct CliqueEnum {
 };
 
 int main() {
-    omp_set_num_threads(4);
+    if (!getenv("OMP_NUM_THREADS")) omp_set_num_threads(min(4, omp_get_max_threads()));
     uint8_t p[6] = {0,1,2,3,4,5};
     int idx = 0;
     do { memcpy(p6[idx++], p, 6); } while (next_permutation(p, p + 6));
@@ -245,10 +245,12 @@ int main() {
     vector<vector<int>> codes18;
     {
         ifstream f18("all_m65_18.txt");
+        if (!f18.is_open()) { cerr << "ERROR: cannot open all_m65_18.txt\n"; return 1; }
         string line;
         while (getline(f18, line)) {
             if (line.empty()) continue;
-            istringstream iss(line); vector<int> c; int x; while (iss >> x) c.push_back(x);
+            istringstream iss(line); vector<int> c; int x;
+            while (iss >> x) { if (x < 0 || x >= N6) { cerr << "ERROR: invalid perm id " << x << "\n"; return 1; } c.push_back(x); }
             codes18.push_back(c);
         }
     }
@@ -264,11 +266,11 @@ int main() {
             }
             if (ok) ext_cnt++;
         }
-        assert(ext_cnt == 0);
+        if (ext_cnt != 0) { cerr << "ERROR: 18-code #" << ci << " extends to 19 (ext_cnt=" << ext_cnt << ")\n"; return 1; }
 
         vector<array<uint8_t, 7>> A;
         for (int id : codes18[ci]) {
-            array<uint8_t, 7> a; a[0] = 0; for (int k = 0; k < 6; ++k) a[k+1] = p6[id][k] + 1;
+            array<uint8_t, 7> a; a[0] = 0; for (int k = 0; k < 6; ++k) a[k+1] = static_cast<uint8_t>(p6[id][k] + 1);
             A.push_back(a);
         }
         vector<vector<array<uint8_t, 7>>> U(7);
@@ -345,21 +347,28 @@ int main() {
     vector<array<int, 16>> raw16;
     {
         ifstream f16("all_m65_16.txt");
+        if (!f16.is_open()) { cerr << "ERROR: cannot open all_m65_16.txt\n"; return 1; }
         array<int, 16> a;
-        while (f16 >> a[0]) { for (int i = 1; i < 16; ++i) f16 >> a[i]; raw16.push_back(a); }
+        while (f16 >> a[0]) {
+            for (int i = 1; i < 16; ++i) { if (!(f16 >> a[i])) { cerr << "ERROR: truncated line in all_m65_16.txt\n"; return 1; } }
+            for (int i = 0; i < 16; ++i) { if (a[i] < 0 || a[i] >= N6) { cerr << "ERROR: invalid perm id " << a[i] << "\n"; return 1; } }
+            raw16.push_back(a);
+        }
     }
     vector<int> hard_ids;
     {
         ifstream fh("hard_m65_16_inv.txt");
+        if (!fh.is_open()) { cerr << "ERROR: cannot open hard_m65_16_inv.txt\n"; return 1; }
         int x; while (fh >> x) hard_ids.push_back(x);
     }
     cout << "Loaded " << hard_ids.size() << " hard size-16 codes to close." << endl;
 
     int max_hard_16_ub = 0;
     for (int orig_id : hard_ids) {
+        if (orig_id < 0 || orig_id >= (int)raw16.size()) { cerr << "ERROR: orig_id=" << orig_id << " out of range [0," << raw16.size() << ")\n"; return 1; }
         vector<array<uint8_t, 7>> A;
         for (int id : raw16[orig_id]) {
-            array<uint8_t, 7> a; a[0] = 0; for (int k = 0; k < 6; ++k) a[k+1] = p6[id][k] + 1;
+            array<uint8_t, 7> a; a[0] = 0; for (int k = 0; k < 6; ++k) a[k+1] = static_cast<uint8_t>(p6[id][k] + 1);
             A.push_back(a);
         }
         vector<vector<array<uint8_t, 7>>> U(7);

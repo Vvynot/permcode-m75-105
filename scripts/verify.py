@@ -1,29 +1,29 @@
 #!/usr/bin/env python3
 """
-Independent deterministic verification script for:
+Catalog consistency & sampled independent cross-check suite for:
     Theorem: 78 <= M(7, 5) <= 105
 (improving the standing upper bound M(7, 5) <= 122 of Montemanni-Barta-Smith 2014 by 17).
 
-Independently verifies (with ZERO reliance on the C++ BitsetMCS binary):
-1. Lower bound M(7, 5) >= 78 via explicit 78-codeword permutation code in S_7.
-2. Validity & exact symmetry counts of all classified (6, 5)-codes in S_6:
-   - 12 representatives of size 18 (7 up to inversion), 0 extend to 19 => M(6, 5) = 18.
-   - 229 representatives of size 17 (117 up to inversion).
-   - 6,431 representatives of size 16 (3,238 up to inversion).
-3. Cross-level subset completeness:
-   - All 216 size-17 subsets of all 12 size-18 codes appear in all_m65_17.txt.
-   - All 3,893 size-16 subsets of all 229 size-17 codes appear in all_m65_16.txt.
-4. Independent pure-Python exact bitmask maximum-clique verification of:
-   - All 12 size-18 codes (72 slices).
-   - 5 randomly sampled non-hard inversion-reduced size-16 representatives (30 slices), confirming sum <= 105.
-5. Independent OR-Tools CP-SAT (exact 450-constraint AtMostOne formulation) cross-check
-   on 7 key slices (18-codes #0, #6, #10, #11; 16-codes #5454, #5986, #5992).
+SCOPE (explicitly stated):
+This script is a catalog consistency & sampled independent cross-check suite:
+  - 100% of the 78-codeword lower bound in best_subgroup_m75.txt
+  - 100% catalog validity, symmetry counts, and cross-level subset checks (18 -> 17 -> 16)
+  - 100% of size-18 single-slice omegas (72 slices) via pure-Python exact bitmask clique
+  - 5/3207 sampled non-hard inversion-reduced size-16 codes (30 slices) via pure-Python
+  - 7 key slices via OR-Tools CP-SAT (optional if ortools is not installed)
+Full 3,479-case zero-search verification (plus complete S_6 classification certification)
+is performed by `certificates/verify_s6_cert` and `certificates/verify_full_cert`.
 """
 import itertools
 import os
 import random
 import time
-from ortools.sat.python import cp_model
+try:
+    from ortools.sat.python import cp_model
+    HAS_ORTOOLS = True
+except ImportError:
+    cp_model = None
+    HAS_ORTOOLS = False
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 
@@ -344,23 +344,30 @@ def main():
     print("  PASS: 5 randomly sampled non-hard size-16 codes (30 slices) all independently verified <= 105!", flush=True)
 
     print("\n=== [5] INDEPENDENT OR-TOOLS CP-SAT CROSS-CHECK (7 KEY SLICES) ===", flush=True)
-    cpsat_targets = [
-        ("18-code #0", c18[0], 1, 14),
-        ("18-code #6", c18[6], 1, 15),
-        ("18-code #10", c18[10], 1, 16),
-        ("18-code #11", c18[11], 1, 18),
-        ("16-code #5454", c16[5454], 1, 16),
-        ("16-code #5986", c16[5986], 1, 16),
-        ("16-code #5992", c16[5992], 1, 16),
-    ]
-    for label, code, v, exp_w in cpsat_targets:
-        U = build_U(code)
-        w = min(18 if len(code) == 18 else 16, cpsat_max_clique(U[v]))
-        assert w == exp_w, f"CP-SAT mismatch on {label} v={v}: got {w}, expected {exp_w}"
-        print(f"  PASS: {label:14s} (v={v}, |U|={len(U[v])}): CP-SAT exact omega = {w}", flush=True)
+    if not HAS_ORTOOLS:
+        print("  SKIP: ortools is not installed (pip install ortools to enable CP-SAT cross-check).", flush=True)
+    else:
+        cpsat_targets = [
+            ("18-code #0", c18[0], 1, 14),
+            ("18-code #6", c18[6], 1, 15),
+            ("18-code #10", c18[10], 1, 16),
+            ("18-code #11", c18[11], 1, 18),
+            ("16-code #5454", c16[5454], 1, 16),
+            ("16-code #5986", c16[5986], 1, 16),
+            ("16-code #5992", c16[5992], 1, 16),
+        ]
+        for label, code, v, exp_w in cpsat_targets:
+            U = build_U(code)
+            w = min(18 if len(code) == 18 else 16, cpsat_max_clique(U[v]))
+            assert w == exp_w, f"CP-SAT mismatch on {label} v={v}: got {w}, expected {exp_w}"
+            print(f"  PASS: {label:14s} (v={v}, |U|={len(U[v])}): CP-SAT exact omega = {w}", flush=True)
 
-    print(f"\nALL 5 INDEPENDENT VERIFICATION SUITES PASSED in {time.time() - t0:.1f}s!", flush=True)
-    print("VERIFIED THEOREM: 78 <= M(7, 5) <= 105.", flush=True)
+    print(f"\nCATALOG CONSISTENCY & SAMPLED INDEPENDENT CROSS-CHECK SUITE PASSED in {time.time() - t0:.1f}s!", flush=True)
+    print("  Checked: 78-codeword lower bound, all S_6 catalog invariants & 18->17->16 subsets,", flush=True)
+    print("           100% of size-18 single-slice omegas (72 slices), 5/3207 sampled non-hard size-16 codes,", flush=True)
+    print("           and 7 CP-SAT slices (" + ("executed" if HAS_ORTOOLS else "skipped: ortools not installed") + ").", flush=True)
+    print("  Note: Full 3,479-case zero-search verification is performed by certificates/verify_full_cert", flush=True)
+    print("        (and complete S_6 classification verification by certificates/verify_s6_cert).", flush=True)
 
 if __name__ == "__main__":
     main()

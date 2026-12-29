@@ -751,4 +751,469 @@ theorem m75_slice_decomposition_bound {k B : ℕ}
   refine ⟨hC_slices, hInv_slices, ?_⟩
   exact compat_graph_slice_upper_bound hC (fun v _ => hC_slices 0 v) bound hbound
 
+
+/-! ### Section 6: Pure-Kernel Lower Bound `78 ≤ M(7, 5)` -/
+
+/-- Compact 7-entry tuple representing a permutation of `Fin 7` for kernel reduction. -/
+structure Row7 where
+  a0 : ℕ
+  a1 : ℕ
+  a2 : ℕ
+  a3 : ℕ
+  a4 : ℕ
+  a5 : ℕ
+  a6 : ℕ
+
+def Row7.evalNat (r : Row7) : ℕ → ℕ
+  | 0 => r.a0
+  | 1 => r.a1
+  | 2 => r.a2
+  | 3 => r.a3
+  | 4 => r.a4
+  | 5 => r.a5
+  | _ => r.a6
+
+def Row7.isLt7 (r : Row7) : Bool :=
+  decide (r.a0 < 7) && decide (r.a1 < 7) && decide (r.a2 < 7) &&
+  decide (r.a3 < 7) && decide (r.a4 < 7) && decide (r.a5 < 7) &&
+  decide (r.a6 < 7)
+
+def Row7.toList (r : Row7) : List ℕ := [r.a0, r.a1, r.a2, r.a3, r.a4, r.a5, r.a6]
+
+def Row7.isDistinct (r : Row7) : Bool := decide r.toList.Nodup
+
+def Row7.isValid (r : Row7) : Bool := r.isLt7 && r.isDistinct
+
+def Row7.dist (r s : Row7) : ℕ :=
+  (if r.a0 == s.a0 then 0 else 1) +
+  (if r.a1 == s.a1 then 0 else 1) +
+  (if r.a2 == s.a2 then 0 else 1) +
+  (if r.a3 == s.a3 then 0 else 1) +
+  (if r.a4 == s.a4 then 0 else 1) +
+  (if r.a5 == s.a5 then 0 else 1) +
+  (if r.a6 == s.a6 then 0 else 1)
+
+theorem Row7.toList_length (r : Row7) : r.toList.length = 7 := rfl
+
+theorem Row7.getElem_toList (r : Row7) (i : Fin 7) :
+    r.toList[i.1]'(by rw [Row7.toList_length]; exact i.2) = r.evalNat i.1 := by
+  rcases i with ⟨v, hv⟩
+  match v, hv with
+  | 0, _ | 1, _ | 2, _ | 3, _ | 4, _ | 5, _ | 6, _ => rfl
+
+theorem Row7.evalNat_lt {r : Row7} (h : r.isValid = true) (i : Fin 7) :
+    r.evalNat i.1 < 7 := by
+  simp only [Row7.isValid, Row7.isLt7, Bool.and_eq_true, decide_eq_true_eq] at h
+  rcases h with ⟨⟨⟨⟨⟨⟨⟨h0, h1⟩, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, _⟩
+  rcases i with ⟨v, hv⟩
+  match v, hv with
+  | 0, _ => exact h0
+  | 1, _ => exact h1
+  | 2, _ => exact h2
+  | 3, _ => exact h3
+  | 4, _ => exact h4
+  | 5, _ => exact h5
+  | 6, _ => exact h6
+
+def Row7.eval (r : Row7) (h : r.isValid = true) (i : Fin 7) : Fin 7 :=
+  ⟨r.evalNat i.1, Row7.evalNat_lt h i⟩
+
+theorem Row7.eval_injective (r : Row7) (h : r.isValid = true) :
+    Function.Injective (r.eval h) := by
+  have hnodup : r.toList.Nodup := by
+    simp only [Row7.isValid, Row7.isDistinct, Bool.and_eq_true, decide_eq_true_eq] at h
+    exact h.2
+  intro i j hij
+  have hval : r.evalNat i.1 = r.evalNat j.1 := congrArg Fin.val hij
+  rw [← Row7.getElem_toList r i, ← Row7.getElem_toList r j] at hval
+  have heq := (List.Nodup.getElem_inj_iff hnodup).mp hval
+  exact Fin.ext heq
+
+noncomputable def Row7.toPerm (r : Row7) (h : r.isValid = true) : Equiv.Perm (Fin 7) :=
+  Equiv.ofBijective (r.eval h) (Finite.injective_iff_bijective.mp (r.eval_injective h))
+
+@[simp]
+theorem Row7.toPerm_apply (r : Row7) (h : r.isValid = true) (i : Fin 7) :
+    r.toPerm h i = r.eval h i :=
+  rfl
+
+theorem hammingDist_fin7_eq (p q : Equiv.Perm (Fin 7)) :
+    hammingDist p q =
+      (if p 0 = q 0 then 0 else 1) + (if p 1 = q 1 then 0 else 1) +
+      (if p 2 = q 2 then 0 else 1) + (if p 3 = q 3 then 0 else 1) +
+      (if p 4 = q 4 then 0 else 1) + (if p 5 = q 5 then 0 else 1) +
+      (if p 6 = q 6 then 0 else 1) := by
+  unfold hammingDist
+  rw [Finset.card_filter]
+  have huniv : (Finset.univ : Finset (Fin 7)) = {0, 1, 2, 3, 4, 5, 6} := by decide
+  rw [huniv]
+  simp only [Finset.sum_insert, Finset.mem_insert, Finset.mem_singleton, Finset.sum_singleton,
+    Fin.reduceEq, or_self, not_false_eq_true, ne_eq, ite_not]
+  omega
+
+private theorem ite_beq_nat (a b : ℕ) :
+    (if a = b then 0 else 1) = (if (a == b) = true then 0 else 1) := by
+  by_cases h : a = b <;> simp [h]
+
+theorem hammingDist_toPerm (r s : Row7) (hr : r.isValid = true) (hs : s.isValid = true) :
+    hammingDist (r.toPerm hr) (s.toPerm hs) = Row7.dist r s := by
+  rw [hammingDist_fin7_eq]
+  simp only [Row7.toPerm_apply, Row7.eval, Fin.ext_iff, ite_beq_nat]
+  rfl
+
+def checkAllValid : List Row7 → Bool
+  | [] => true
+  | r :: rs => r.isValid && checkAllValid rs
+
+def checkDistFrom (r : Row7) : List Row7 → Bool
+  | [] => true
+  | s :: ss => decide (5 ≤ Row7.dist r s) && checkDistFrom r ss
+
+def checkPairwiseDist : List Row7 → Bool
+  | [] => true
+  | r :: rs => checkDistFrom r rs && checkPairwiseDist rs
+
+noncomputable def rowsToPerms : (L : List Row7) → checkAllValid L = true → List (Equiv.Perm (Fin 7))
+  | [], _ => []
+  | r :: rs, h =>
+    r.toPerm (Bool.and_eq_true_iff.mp h).1 :: rowsToPerms rs (Bool.and_eq_true_iff.mp h).2
+
+theorem rowsToPerms_length (L : List Row7) (hval : checkAllValid L = true) :
+    (rowsToPerms L hval).length = L.length := by
+  induction L with
+  | nil => rfl
+  | cons r rs ih =>
+    simp [rowsToPerms, ih]
+
+theorem checkDistFrom_sound (r : Row7) (hr : r.isValid = true)
+    (L : List Row7) (hval : checkAllValid L = true) (hd : checkDistFrom r L = true) :
+    ∀ q ∈ rowsToPerms L hval, 5 ≤ hammingDist (r.toPerm hr) q := by
+  induction L with
+  | nil =>
+    intro q hq
+    simp [rowsToPerms] at hq
+  | cons s ss ih =>
+    have hd' := Bool.and_eq_true_iff.mp hd
+    have hval' := Bool.and_eq_true_iff.mp hval
+    intro q hq
+    simp only [rowsToPerms, List.mem_cons] at hq
+    rcases hq with rfl | hq
+    · rw [hammingDist_toPerm]
+      exact of_decide_eq_true hd'.1
+    · exact ih hval'.2 hd'.2 q hq
+
+theorem rowsToPerms_nodup_and_code (L : List Row7)
+    (hval : checkAllValid L = true) (hdist : checkPairwiseDist L = true) :
+    (rowsToPerms L hval).Nodup ∧ IsPermCode 7 5 (rowsToPerms L hval).toFinset := by
+  induction L with
+  | nil =>
+    refine ⟨List.nodup_nil, ?_⟩
+    intro p hp
+    simp [rowsToPerms] at hp
+  | cons r rs ih =>
+    have hval' := Bool.and_eq_true_iff.mp hval
+    have hdist' := Bool.and_eq_true_iff.mp hdist
+    obtain ⟨hnodup_rs, hcode_rs⟩ := ih hval'.2 hdist'.2
+    have hfrom := checkDistFrom_sound r hval'.1 rs hval'.2 hdist'.1
+    have hnotmem : r.toPerm hval'.1 ∉ rowsToPerms rs hval'.2 := by
+      intro hmem
+      have h5 := hfrom _ hmem
+      rw [hammingDist_self] at h5
+      omega
+    refine ⟨List.nodup_cons.mpr ⟨hnotmem, hnodup_rs⟩, ?_⟩
+    intro p hp q hq hpq
+    simp only [rowsToPerms, List.toFinset_cons, Finset.mem_insert, List.mem_toFinset] at hp hq
+    rcases hp with rfl | hp
+    · rcases hq with rfl | hq
+      · exact absurd rfl hpq
+      · exact hfrom q hq
+    · rcases hq with rfl | hq
+      · rw [hammingDist_comm]
+        exact hfrom p hp
+      · exact hcode_rs p (List.mem_toFinset.mpr hp) q (List.mem_toFinset.mpr hq) hpq
+
+theorem exists_permCode_of_rows (L : List Row7)
+    (hval : checkAllValid L = true) (hdist : checkPairwiseDist L = true) :
+    ∃ C : Finset (Equiv.Perm (Fin 7)), IsPermCode 7 5 C ∧ C.card = L.length := by
+  obtain ⟨hnodup, hcode⟩ := rowsToPerms_nodup_and_code L hval hdist
+  refine ⟨(rowsToPerms L hval).toFinset, hcode, ?_⟩
+  rw [List.toFinset_card_of_nodup hnodup, rowsToPerms_length]
+
+/-- Explicit 78-codeword `(7, 5)`-permutation code from `best_subgroup_m75.txt`. -/
+def m75Code78Rows : List Row7 := [
+  ⟨0, 1, 3, 5, 6, 2, 4⟩,
+  ⟨0, 5, 2, 6, 1, 4, 3⟩,
+  ⟨1, 2, 4, 3, 6, 0, 5⟩,
+  ⟨1, 3, 0, 6, 2, 5, 4⟩,
+  ⟨2, 0, 5, 4, 6, 1, 3⟩,
+  ⟨2, 4, 1, 6, 0, 3, 5⟩,
+  ⟨3, 0, 1, 2, 5, 6, 4⟩,
+  ⟨4, 1, 2, 0, 3, 6, 5⟩,
+  ⟨5, 2, 0, 1, 4, 6, 3⟩,
+  ⟨0, 2, 1, 3, 5, 4, 6⟩,
+  ⟨1, 0, 2, 4, 3, 5, 6⟩,
+  ⟨2, 1, 0, 5, 4, 3, 6⟩,
+  ⟨0, 2, 5, 6, 4, 3, 1⟩,
+  ⟨0, 3, 1, 5, 4, 6, 2⟩,
+  ⟨1, 0, 3, 6, 5, 4, 2⟩,
+  ⟨1, 4, 2, 3, 5, 6, 0⟩,
+  ⟨2, 1, 4, 6, 3, 5, 0⟩,
+  ⟨2, 5, 0, 4, 3, 6, 1⟩,
+  ⟨3, 1, 0, 4, 6, 5, 2⟩,
+  ⟨4, 2, 1, 5, 6, 3, 0⟩,
+  ⟨5, 0, 2, 3, 6, 4, 1⟩,
+  ⟨0, 2, 6, 4, 3, 1, 5⟩,
+  ⟨0, 6, 1, 4, 2, 5, 3⟩,
+  ⟨1, 0, 6, 5, 4, 2, 3⟩,
+  ⟨1, 6, 2, 5, 0, 3, 4⟩,
+  ⟨2, 1, 6, 3, 5, 0, 4⟩,
+  ⟨2, 6, 0, 3, 1, 4, 5⟩,
+  ⟨6, 0, 2, 1, 4, 3, 5⟩,
+  ⟨6, 1, 0, 2, 5, 4, 3⟩,
+  ⟨6, 2, 1, 0, 3, 5, 4⟩,
+  ⟨0, 3, 4, 2, 6, 5, 1⟩,
+  ⟨1, 4, 5, 0, 6, 3, 2⟩,
+  ⟨2, 5, 3, 1, 6, 4, 0⟩,
+  ⟨3, 2, 5, 4, 1, 6, 0⟩,
+  ⟨3, 4, 0, 6, 5, 2, 1⟩,
+  ⟨4, 0, 3, 5, 2, 6, 1⟩,
+  ⟨4, 5, 1, 6, 3, 0, 2⟩,
+  ⟨5, 1, 4, 3, 0, 6, 2⟩,
+  ⟨5, 3, 2, 6, 4, 1, 0⟩,
+  ⟨0, 4, 3, 2, 1, 6, 5⟩,
+  ⟨1, 5, 4, 0, 2, 6, 3⟩,
+  ⟨2, 3, 5, 1, 0, 6, 4⟩,
+  ⟨3, 0, 4, 6, 2, 1, 5⟩,
+  ⟨3, 5, 2, 0, 6, 1, 4⟩,
+  ⟨4, 1, 5, 6, 0, 2, 3⟩,
+  ⟨4, 3, 0, 1, 6, 2, 5⟩,
+  ⟨5, 2, 3, 6, 1, 0, 4⟩,
+  ⟨5, 4, 1, 2, 6, 0, 3⟩,
+  ⟨0, 5, 6, 1, 2, 3, 4⟩,
+  ⟨1, 3, 6, 2, 0, 4, 5⟩,
+  ⟨2, 4, 6, 0, 1, 5, 3⟩,
+  ⟨3, 6, 1, 0, 4, 2, 5⟩,
+  ⟨4, 6, 2, 1, 5, 0, 3⟩,
+  ⟨5, 6, 0, 2, 3, 1, 4⟩,
+  ⟨6, 0, 5, 3, 1, 2, 4⟩,
+  ⟨6, 1, 3, 4, 2, 0, 5⟩,
+  ⟨6, 2, 4, 5, 0, 1, 3⟩,
+  ⟨0, 6, 5, 1, 3, 4, 2⟩,
+  ⟨1, 6, 3, 2, 4, 5, 0⟩,
+  ⟨2, 6, 4, 0, 5, 3, 1⟩,
+  ⟨3, 1, 6, 5, 2, 4, 0⟩,
+  ⟨4, 2, 6, 3, 0, 5, 1⟩,
+  ⟨5, 0, 6, 4, 1, 3, 2⟩,
+  ⟨6, 3, 1, 4, 5, 2, 0⟩,
+  ⟨6, 4, 2, 5, 3, 0, 1⟩,
+  ⟨6, 5, 0, 3, 4, 1, 2⟩,
+  ⟨3, 5, 4, 1, 0, 2, 6⟩,
+  ⟨4, 3, 5, 2, 1, 0, 6⟩,
+  ⟨5, 4, 3, 0, 2, 1, 6⟩,
+  ⟨3, 5, 6, 2, 4, 0, 1⟩,
+  ⟨3, 6, 4, 5, 1, 0, 2⟩,
+  ⟨4, 3, 6, 0, 5, 1, 2⟩,
+  ⟨4, 6, 5, 3, 2, 1, 0⟩,
+  ⟨5, 4, 6, 1, 3, 2, 0⟩,
+  ⟨5, 6, 3, 4, 0, 2, 1⟩,
+  ⟨6, 3, 5, 0, 2, 4, 1⟩,
+  ⟨6, 4, 3, 1, 0, 5, 2⟩,
+  ⟨6, 5, 4, 2, 1, 3, 0⟩
+]
+
+private theorem m75Code78Rows_valid : checkAllValid m75Code78Rows = true := rfl
+
+private theorem m75Code78Rows_dist : checkPairwiseDist m75Code78Rows = true := rfl
+
+/-- Pure-kernel formal proof of the lower bound `78 ≤ M(7, 5)` (zero `native_decide`). -/
+theorem m75_lower_bound_78 : 78 ≤ maxPermCodeCard 7 5 := by
+  obtain ⟨C, hC, hcard⟩ :=
+    exists_permCode_of_rows m75Code78Rows m75Code78Rows_valid m75Code78Rows_dist
+  have hlen : m75Code78Rows.length = 78 := rfl
+  rw [hlen] at hcard
+  rw [← hcard]
+  exact card_le_maxPermCodeCard hC
+
+/-! ### Section 7: Formal Clique-Splitting Upper Bound Lemma -/
+
+theorem slice_sdiff_subset_compatVerts_union {n d : ℕ}
+    {C : Finset (Equiv.Perm (Fin (n + 1)))} (hC : IsPermCode (n + 1) d C)
+    {v : Fin (n + 1)} (hv0 : v ≠ 0) {Q : Finset (Equiv.Perm (Fin (n + 1)))}
+    (hQ : Q ⊆ slice C 0 v) :
+    slice C 0 v \ Q ⊆ compatVerts d (slice C 0 0 ∪ Q) 0 v := by
+  intro p hp
+  rcases Finset.mem_sdiff.mp hp with ⟨hpv, hpQ⟩
+  rcases mem_slice.mp hpv with ⟨hpC, hp0⟩
+  simp only [compatVerts, Finset.mem_filter, Finset.mem_univ, true_and]
+  refine ⟨hp0, ?_⟩
+  intro q hq
+  rcases Finset.mem_union.mp hq with hq0 | hqQ
+  · rcases mem_slice.mp hq0 with ⟨hqC, hq_at0⟩
+    have hpq : p ≠ q := by
+      intro hEq
+      exact hv0 (hp0.symm.trans ((congrArg (fun r : Equiv.Perm (Fin (n + 1)) => r 0) hEq).trans hq_at0))
+    exact hC p hpC q hqC hpq
+  · have hqC : q ∈ C := slice_subset C 0 v (hQ hqQ)
+    have hpq : p ≠ q := fun hEq => hpQ (hEq ▸ hqQ)
+    exact hC p hpC q hqC hpq
+
+theorem slice_other_subset_compatVerts_union {n d : ℕ}
+    {C : Finset (Equiv.Perm (Fin (n + 1)))} (hC : IsPermCode (n + 1) d C)
+    {v w : Fin (n + 1)} (hw0 : w ≠ 0) (hwv : w ≠ v)
+    {Q : Finset (Equiv.Perm (Fin (n + 1)))} (hQ : Q ⊆ slice C 0 v) :
+    slice C 0 w ⊆ compatVerts d (slice C 0 0 ∪ Q) 0 w := by
+  intro p hp
+  rcases mem_slice.mp hp with ⟨hpC, hp0⟩
+  simp only [compatVerts, Finset.mem_filter, Finset.mem_univ, true_and]
+  refine ⟨hp0, ?_⟩
+  intro q hq
+  rcases Finset.mem_union.mp hq with hq0 | hqQ
+  · rcases mem_slice.mp hq0 with ⟨hqC, hq_at0⟩
+    have hpq : p ≠ q := by
+      intro hEq
+      exact hw0 (hp0.symm.trans ((congrArg (fun r : Equiv.Perm (Fin (n + 1)) => r 0) hEq).trans hq_at0))
+    exact hC p hpC q hqC hpq
+  · rcases mem_slice.mp (hQ hqQ) with ⟨hqC, hq_atv⟩
+    have hpq : p ≠ q := by
+      intro hEq
+      exact hwv (hp0.symm.trans ((congrArg (fun r : Equiv.Perm (Fin (n + 1)) => r 0) hEq).trans hq_atv))
+    exact hC p hpC q hqC hpq
+
+/-- Helper: any subset `A ⊆ C` contained in `compatVerts d C₀ 0 w` has cardinality at most
+`(compatGraph d C₀ 0 w).cliqueNum`. -/
+theorem card_le_cliqueNum_of_subset_compatVerts {n d : ℕ}
+    {C C₀ A : Finset (Equiv.Perm (Fin (n + 1)))} (hC : IsPermCode (n + 1) d C)
+    (hAC : A ⊆ C) {w : Fin (n + 1)} (hA : A ⊆ compatVerts d C₀ 0 w) :
+    A.card ≤ (compatGraph d C₀ 0 w).cliqueNum := by
+  let A_sub : Finset (CompatVert d C₀ 0 w) :=
+    A.attach.map ⟨fun p => ⟨p.1, hA p.2⟩, fun ⟨_, _⟩ ⟨_, _⟩ h => by cases h; rfl⟩
+  have hcard : A_sub.card = A.card := by simp [A_sub]
+  have hclq : (compatGraph d C₀ 0 w).IsClique (A_sub : Set _) := by
+    intro p hp q hq hpq
+    simp only [Finset.mem_coe, A_sub, Finset.mem_map, Finset.mem_attach, true_and] at hp hq
+    rcases hp with ⟨⟨p₀, hp₀⟩, rfl⟩
+    rcases hq with ⟨⟨q₀, hq₀⟩, rfl⟩
+    have hne : p₀ ≠ q₀ := fun h => hpq (Subtype.ext h)
+    exact ⟨hne, hC p₀ (hAC hp₀) q₀ (hAC hq₀) hne⟩
+  rw [← hcard]
+  exact hclq.card_le_cliqueNum
+
+/-- **Clique-Extension Residual Slice Upper Bound.**
+Given a slice `v ≠ 0` and any subset `Q ⊆ slice C 0 v`, every residual vertex in `slice C 0 v \ Q`
+and every vertex in `slice C 0 w` (`w ≠ 0, v`) must lie in `compatGraph d (slice C 0 0 ∪ Q) 0 ·`,
+giving the exact residual bound used after branching on a clique `Q`. -/
+theorem clique_extension_slice_upper_bound {n d s_max : ℕ}
+    {C : Finset (Equiv.Perm (Fin (n + 1)))} (hC : IsPermCode (n + 1) d C)
+    (hs : ∀ w : Fin (n + 1), w ≠ 0 → (slice C 0 w).card ≤ s_max)
+    {v : Fin (n + 1)} (hv0 : v ≠ 0) {Q : Finset (Equiv.Perm (Fin (n + 1)))}
+    (hQ : Q ⊆ slice C 0 v) :
+    C.card ≤ (slice C 0 0).card +
+      min s_max (Q.card + (compatGraph d (slice C 0 0 ∪ Q) 0 v).cliqueNum) +
+      ∑ w ∈ (Finset.univ.erase (0 : Fin (n + 1))).erase v,
+        min s_max (compatGraph d (slice C 0 0 ∪ Q) 0 w).cliqueNum := by
+  have hv_mem : v ∈ Finset.univ.erase (0 : Fin (n + 1)) :=
+    Finset.mem_erase.mpr ⟨hv0, Finset.mem_univ v⟩
+  rw [card_eq_sum_slice C 0]
+  rw [← Finset.add_sum_erase Finset.univ (fun w : Fin (n + 1) => (slice C 0 w).card)
+    (Finset.mem_univ (0 : Fin (n + 1)))]
+  rw [← Finset.add_sum_erase (Finset.univ.erase (0 : Fin (n + 1)))
+    (fun w : Fin (n + 1) => (slice C 0 w).card) hv_mem]
+  rw [← Nat.add_assoc]
+  have hv_bound : (slice C 0 v).card ≤
+      min s_max (Q.card + (compatGraph d (slice C 0 0 ∪ Q) 0 v).cliqueNum) := by
+    refine le_min (hs v hv0) ?_
+    have hsplit_v : (slice C 0 v).card = Q.card + (slice C 0 v \ Q).card := by
+      have hsub := Finset.card_sdiff_add_card_eq_card hQ
+      omega
+    rw [hsplit_v]
+    refine Nat.add_le_add_left ?_ _
+    exact card_le_cliqueNum_of_subset_compatVerts hC
+      ((Finset.sdiff_subset).trans (slice_subset C 0 v))
+      (slice_sdiff_subset_compatVerts_union hC hv0 hQ)
+  have hw_bound :
+      ∑ w ∈ (Finset.univ.erase (0 : Fin (n + 1))).erase v, (slice C 0 w).card ≤
+        ∑ w ∈ (Finset.univ.erase (0 : Fin (n + 1))).erase v,
+          min s_max (compatGraph d (slice C 0 0 ∪ Q) 0 w).cliqueNum := by
+    refine Finset.sum_le_sum ?_
+    intro w hw
+    have hwv : w ≠ v := (Finset.mem_erase.mp hw).1
+    have hw0 : w ≠ 0 := (Finset.mem_erase.mp (Finset.mem_erase.mp hw).2).1
+    exact le_min (hs w hw0) (card_le_cliqueNum_of_subset_compatVerts hC
+      (slice_subset C 0 w) (slice_other_subset_compatVerts_union hC hw0 hwv hQ))
+  omega
+
+/-- **Clique-Splitting Upper Bound Lemma (exact Stages 2, 3, and 4b reduction).**
+Given an `(n + 1, d)`-code `C` with all non-zero slices bounded by `s_max`, a subset
+`S ⊆ {1..n}` of slices, and per-slice thresholds `t : Fin (n + 1) → ℕ`:
+if for every `v ∈ S` and every `t v`-clique `Q` in `U_v(C₀)` the residual slice-sum
+bound is at most `B`, then EITHER `|C| ≤ B` OR every `v ∈ S` satisfies `|C_v| ≤ t v - 1`
+(and consequently `|C| ≤ |C₀| + ∑_{v ∈ S} (t v - 1) + ∑_{v ∉ S, v ≠ 0} min(s_max, ω(U_v))`). -/
+theorem clique_split_slice_upper_bound {n d s_max B : ℕ}
+    {C : Finset (Equiv.Perm (Fin (n + 1)))} (hC : IsPermCode (n + 1) d C)
+    (hs : ∀ v : Fin (n + 1), v ≠ 0 → (slice C 0 v).card ≤ s_max)
+    (S : Finset (Fin (n + 1))) (hS0 : (0 : Fin (n + 1)) ∉ S)
+    (t : Fin (n + 1) → ℕ)
+    (hsplit : ∀ v ∈ S, ∀ (Q : Finset (CompatVert d (slice C 0 0) 0 v)),
+      (compatGraph d (slice C 0 0) 0 v).IsNClique (t v) Q →
+      (slice C 0 0).card +
+        min s_max (t v + (compatGraph d (slice C 0 0 ∪ Q.image Subtype.val) 0 v).cliqueNum) +
+        ∑ w ∈ (Finset.univ.erase (0 : Fin (n + 1))).erase v,
+          min s_max (compatGraph d (slice C 0 0 ∪ Q.image Subtype.val) 0 w).cliqueNum ≤ B) :
+    C.card ≤ B ∨
+      ((∀ v ∈ S, (slice C 0 v).card ≤ t v - 1) ∧
+        C.card ≤ (slice C 0 0).card +
+          ∑ v ∈ S, (t v - 1) +
+          ∑ v ∈ (Finset.univ.erase (0 : Fin (n + 1))) \ S,
+            min s_max (compatGraph d (slice C 0 0) 0 v).cliqueNum) := by
+  by_cases hex : ∃ v ∈ S, t v ≤ (slice C 0 v).card
+  · left
+    rcases hex with ⟨v, hvS, htv⟩
+    have hv0 : v ≠ 0 := fun h => hS0 (h ▸ hvS)
+    have hcard_sub : t v ≤ (sliceSub hC 0 hv0).card := by
+      rw [card_sliceSub]
+      exact htv
+    obtain ⟨Q, hQsub, hQcard⟩ := Finset.exists_subset_card_eq hcard_sub
+    have hQclique : (compatGraph d (slice C 0 0) 0 v).IsNClique (t v) Q := by
+      refine ⟨?_, hQcard⟩
+      exact (sliceSub_isClique hC 0 hv0).subset (Finset.coe_subset.mpr hQsub)
+    let Q_perm : Finset (Equiv.Perm (Fin (n + 1))) := Q.image Subtype.val
+    have hQ_perm_sub : Q_perm ⊆ slice C 0 v := by
+      intro p hp
+      rcases Finset.mem_image.mp hp with ⟨q, hq, rfl⟩
+      have hq' := hQsub hq
+      simp only [sliceSub, Finset.mem_map, Finset.mem_attach, true_and] at hq'
+      rcases hq' with ⟨⟨p₀, hp₀⟩, hEq⟩
+      cases hEq
+      exact hp₀
+    have hQ_perm_card : Q_perm.card = t v := by
+      rw [Finset.card_image_of_injective _ Subtype.val_injective, hQcard]
+    have hres := clique_extension_slice_upper_bound hC hs hv0 hQ_perm_sub
+    rw [hQ_perm_card] at hres
+    exact hres.trans (hsplit v hvS Q hQclique)
+  · right
+    simp only [not_exists, not_and, not_le] at hex
+    have hle : ∀ v ∈ S, (slice C 0 v).card ≤ t v - 1 := by
+      intro v hv
+      have hlt := hex v hv
+      omega
+    refine ⟨hle, ?_⟩
+    have hS_sub : S ⊆ Finset.univ.erase (0 : Fin (n + 1)) := by
+      intro v hv
+      refine Finset.mem_erase.mpr ⟨fun h => hS0 (h ▸ hv), Finset.mem_univ v⟩
+    rw [card_eq_sum_slice C 0]
+    rw [← Finset.add_sum_erase Finset.univ (fun v : Fin (n + 1) => (slice C 0 v).card)
+      (Finset.mem_univ (0 : Fin (n + 1)))]
+    rw [← Finset.sum_sdiff hS_sub]
+    have hsum1 : ∑ v ∈ S, (slice C 0 v).card ≤ ∑ v ∈ S, (t v - 1) :=
+      Finset.sum_le_sum (fun v hv => hle v hv)
+    have hsum2 :
+        ∑ v ∈ (Finset.univ.erase (0 : Fin (n + 1))) \ S, (slice C 0 v).card ≤
+          ∑ v ∈ (Finset.univ.erase (0 : Fin (n + 1))) \ S,
+            min s_max (compatGraph d (slice C 0 0) 0 v).cliqueNum := by
+      refine Finset.sum_le_sum ?_
+      intro v hv
+      have hv0 : v ≠ 0 := (Finset.mem_erase.mp (Finset.mem_sdiff.mp hv).1).1
+      exact card_slice_le_min_smax_cliqueNum hC 0 hv0 (hs v hv0)
+    omega
+
 end PermCodeM75

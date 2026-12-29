@@ -1,0 +1,14 @@
+# Prior-Art Audit and Originality Record
+
+Audit date: **2026-12-29 UTC**.
+
+| Claim / Artifact | Category | Closest Prior Work | Source URL & Earliest Verifiable Date | Actual Incremental Contribution | Remaining Priority Risk |
+|---|---|---|---|---|---|
+| **Upper bound $M(7, 5) \le 105$** (plus complete zero-search proof certificates for all 3,479 cases) | **A** (Original improved upper bound, $-17$ below standing 2014 bound) | R. Montemanni, J. Barta, D. H. Smith (ICIAC-14, 2014, $M(7,5) \le 122$); reaffirmed in Bereg & Dukes (2019) | https://doi.org/10.15242/IAE.IAE1214003 (2014-12-30); https://arxiv.org/abs/1902.04153 (2019-02-11) | Lowers $M(7,5)$ upper bound from $122$ to $105$ (shrinking $[78, 122]$ by 38.6%), backed by 100% zero-search proof certificates | Low residual risk of unindexed private preprints |
+| Complete classification of $(6, 5)$-codes of size $17$ (`229`/`117`) and size $16$ (`6,431`/`3,238`) with zero-search completeness certificate | **A / B** (Original exact classifications) | T. Kløve (ISITA 2000) classified size $18$ (`12`/`7`) only | Proc. ISITA 2000, pp. 465–468 | Complete catalogs + 4.51 MiB zero-search completeness certificate `s6_cert.bin.zst` | Low |
+| Lean 4 structural symmetry/slice/clique-splitting core + formal lower bound `78 <= maxPermCodeCard 7 5` (`PermCodeM75.lean`, 1,219 lines) | **D** (First Lean 4 formalization of these reductions and lower bound) | Standard permutation-code slice theory + known 78-codeword lower bound (Smith–Montemanni / Janiszczak et al. 2015) | Bereg & Dukes (2019) | Machine-checked pure-kernel Lean 4 formalization (`0 sorry`, `0 native_decide`, standard axioms only) | Low |
+| $M(6, 5) = 18$, size-18 classification (`12`/`7`), and lower bound $M(7, 5) \ge 78$ | **D** (Known prior art, independently re-verified & Lean-formalized) | Deza–Vanstone (1978); Kløve (2000); Smith–Montemanni (2012) / Janiszczak et al. (2015) | Cited above | Re-verified via zero-search `s6_cert.bin.zst` and Lean `m75_lower_bound_78` | N/A |
+| Erratum from `v1.0.0`: overstated description of `verify.py` coverage in `paper/main.tex` Abstract & `verify.py` footer | **F** (Overstatement in v1.0.0 — **FIXED in v2.0.0**) | External & internal audit caught that `verify.py` only spot-checks 5/3,207 size-16 codes | Fixed in `v2.0.0` | Corrected all documentation; added complete 100% zero-search certificates (`s6_cert.bin.zst` + `m75_cert.bin.zst`) closing the trust gap | Resolved |
+
+## Search Coverage
+Checked: arXiv, Google Scholar, zbMATH Open, OpenAlex, Crossref, Zenodo, OEIS (`A393633`, `A234471`, `A241585`, `A110143`, `A001009`), GitHub global search, MathOverflow, Lean Zulip, `lefttosolve.com`, `the-omega-institute/trureturing`, and publication lists of Montemanni, Barta, Smith, Bogaerts, Dukes, Bereg, Polak, Gijswijt, Brouwer, Schrijver, Östergård, Tolonen, Janiszczak, Gao–Yang–Ge, and Kløve through Dec 30, 2026.

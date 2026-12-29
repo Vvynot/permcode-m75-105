@@ -1,0 +1,17 @@
+[1/5] PASS: Lower bound 78<=M(7,5) verified; all 3 S_6 catalogs valid (12, 229, 6431); M(6,5)=18.
+[2/5] PASS: Verified all 6,431 -> 3,238 (S_6 x S_6) rtimes C_2 inversion witnesses (ZERO search).
+[3/5] PASS Stage2_Size18 (12 cases, proven <= 102): branch_nodes=245382, indep_set_color_checks=689628, split_cliques_checked=5460, wall=1.00s
+[4/5] PASS Stage3_Size17 (229 cases, proven <= 105): branch_nodes=7459715, indep_set_color_checks=22951483, split_cliques_checked=11520, wall=15.62s
+  [Stage4_Size16] verified 512 / 3238 (95.7s)
+  [Stage4_Size16] verified 1024 / 3238 (196.8s)
+  [Stage4_Size16] verified 1536 / 3238 (316.5s)
+  [Stage4_Size16] verified 2048 / 3238 (738.2s)
+  [Stage4_Size16] verified 2560 / 3238 (910.0s)
+  [Stage4_Size16] verified 3072 / 3238 (1114.1s)
+  [Stage4_Size16] verified 3238 / 3238 (1182.3s)
+[5/5] PASS Stage4_Size16 (3238 cases, proven <= 105): branch_nodes=327077945, indep_set_color_checks=1014146317, split_cliques_checked=8197, wall=1182.28s
+
+==========================================================================
+ALL 3,479 CASES (12 + 229 + 3,238) PASSED ZERO-SEARCH VERIFICATION in 1198.92s!
+CERTIFIED THEOREM: 78 <= M(7, 5) <= 105 (0 search, 100% complete).
+==========================================================================

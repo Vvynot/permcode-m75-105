@@ -1,0 +1,76 @@
+# Clean-room Lean 4 Verification Log: PermCodeM75 (v2.0.0)
+Date (UTC): 2026-12-29T18:05:10Z
+Lean version: Lean (version 4.37.1, x86_64-unknown-linux-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)
+Lake version: Lake version 5.0.0-src+6be762c (Lean version 4.37.1)
+Source SHA256: 8c5b0295c37587032754f1b1570b3be590e7438d15d70f649d86ff94e38f4258  MathProof/PermCodeM75.lean
+
+## Forbidden-token scan
+14:This file provides a self-contained, kernel-checked Lean 4 formalization (zero `sorry`,
+15:zero `native_decide`, standard axioms only) of the exact algebraic and combinatorial core
+1028:/-- Pure-kernel formal proof of the lower bound `78 ≤ M(7, 5)` (zero `native_decide`). -/
+
+## Fresh lake build (0 precompiled MathProof .olean)
+⚠ [2313/2314] Built MathProof.PermCodeM75 (22s)
+warning: MathProof/PermCodeM75.lean: imports `Mathlib.Data.Finset.Card` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: MathProof/PermCodeM75.lean: imports `Mathlib.Data.Finset.Image` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: MathProof/PermCodeM75.lean: imports `Mathlib.Data.Fintype.Perm` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: MathProof/PermCodeM75.lean: imports `Mathlib.GroupTheory.Perm.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: MathProof/PermCodeM75.lean: imports `Mathlib.Algebra.BigOperators.Group.Finset.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: MathProof/PermCodeM75.lean: imports `Mathlib.Algebra.Order.BigOperators.Group.Finset` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: MathProof/PermCodeM75.lean: imports `Mathlib.Combinatorics.SimpleGraph.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: MathProof/PermCodeM75.lean: imports `Mathlib.Combinatorics.SimpleGraph.Clique` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: MathProof/PermCodeM75.lean: imports `Mathlib.Tactic.Linarith` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+⚠ [2314/2314] Ran MathProof.PermCodeM75:irArts
+warning: MathProof/PermCodeM75.lean: imports `Mathlib.Data.Finset.Card` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: MathProof/PermCodeM75.lean: imports `Mathlib.Data.Finset.Image` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: MathProof/PermCodeM75.lean: imports `Mathlib.Data.Fintype.Perm` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: MathProof/PermCodeM75.lean: imports `Mathlib.GroupTheory.Perm.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: MathProof/PermCodeM75.lean: imports `Mathlib.Algebra.BigOperators.Group.Finset.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: MathProof/PermCodeM75.lean: imports `Mathlib.Algebra.Order.BigOperators.Group.Finset` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: MathProof/PermCodeM75.lean: imports `Mathlib.Combinatorics.SimpleGraph.Basic` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: MathProof/PermCodeM75.lean: imports `Mathlib.Combinatorics.SimpleGraph.Clique` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+warning: MathProof/PermCodeM75.lean: imports `Mathlib.Tactic.Linarith` from package `mathlib`, which is designed for use with the module system; consider adding `module` to the start of this file
+Build completed successfully (2314 jobs).
+
+## Axiom audit (#print axioms)
+PermCodeM75.m75_lower_bound_78 : 78 ≤ PermCodeM75.maxPermCodeCard 7 5
+@PermCodeM75.clique_split_slice_upper_bound : ∀ {n d s_max B : ℕ} {C : Finset (Equiv.Perm (Fin (n + 1)))},
+  PermCodeM75.IsPermCode (n + 1) d C →
+    (∀ (v : Fin (n + 1)), v ≠ 0 → (PermCodeM75.slice C 0 v).card ≤ s_max) →
+      ∀ (S : Finset (Fin (n + 1))),
+        0 ∉ S →
+          ∀ (t : Fin (n + 1) → ℕ),
+            (∀ v ∈ S,
+                ∀ (Q : Finset (PermCodeM75.CompatVert d (PermCodeM75.slice C 0 0) 0 v)),
+                  (PermCodeM75.compatGraph d (PermCodeM75.slice C 0 0) 0 v).IsNClique (t v) Q →
+                    (PermCodeM75.slice C 0 0).card +
+                          min s_max
+                            (t v +
+                              (PermCodeM75.compatGraph d (PermCodeM75.slice C 0 0 ∪ Finset.image Subtype.val Q) 0
+                                  v).cliqueNum) +
+                        ∑ w ∈ (Finset.univ.erase 0).erase v,
+                          min s_max
+                            (PermCodeM75.compatGraph d (PermCodeM75.slice C 0 0 ∪ Finset.image Subtype.val Q) 0
+                                w).cliqueNum ≤
+                      B) →
+              C.card ≤ B ∨
+                (∀ v ∈ S, (PermCodeM75.slice C 0 v).card ≤ t v - 1) ∧
+                  C.card ≤
+                    (PermCodeM75.slice C 0 0).card + ∑ v ∈ S, (t v - 1) +
+                      ∑ v ∈ Finset.univ.erase 0 \ S,
+                        min s_max (PermCodeM75.compatGraph d (PermCodeM75.slice C 0 0) 0 v).cliqueNum
+@PermCodeM75.m75_slice_decomposition_bound : ∀ {k B : ℕ} {C : Finset (Equiv.Perm (Fin 7))},
+  (∀ (D : Finset (Equiv.Perm (Fin 7))),
+      PermCodeM75.IsPermCode 7 5 D → k < (PermCodeM75.slice D 0 0).card → D.card ≤ B) →
+    PermCodeM75.IsPermCode 7 5 C →
+      B < C.card →
+        ∀ (bound : Fin 7 → ℕ),
+          (∀ (v : Fin 7), v ≠ 0 → (PermCodeM75.compatGraph 5 (PermCodeM75.slice C 0 0) 0 v).cliqueNum ≤ bound v) →
+            (∀ (i v : Fin 7), (PermCodeM75.slice C i v).card ≤ k) ∧
+              (∀ (i v : Fin 7), (PermCodeM75.slice (Finset.image Inv.inv C) i v).card ≤ k) ∧
+                C.card ≤ (PermCodeM75.slice C 0 0).card + ∑ v ∈ Finset.univ.erase 0, min k (bound v)
+'PermCodeM75.m75_lower_bound_78' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PermCodeM75.clique_split_slice_upper_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PermCodeM75.m75_slice_decomposition_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PermCodeM75.normalized_inversion_slice_symmetry_reduction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'PermCodeM75.compat_graph_slice_upper_bound' depends on axioms: [propext, Classical.choice, Quot.sound]

@@ -1,11 +1,12 @@
 cff-version: 1.2.0
-message: "If you use this proof, catalog, or Lean 4 formalization, please cite it as below."
-title: "A New Upper Bound for Permutation Codes: M(7, 5) <= 105"
+message: "If you use this upper bound, complete S_6 classifications, zero-search proof certificates, or Lean 4 formalization, please cite them as below."
+type: software
+title: "An Improved Upper Bound for Permutation Codes: M(7, 5) <= 105 with Complete Zero-Search Proof Certificates and Lean 4 Structural Core"
 authors:
   - family-names: Wang
     given-names: Haotian
 repository-code: "https://github.com/Vvynot/permcode-m75-105"
-version: 1.0.0
+version: 2.0.0
 date-released: 2026-12-29
 license: MIT
 keywords:
@@ -13,5 +14,6 @@ keywords:
   - Hamming distance
   - M(7, 5)
   - exact classification
+  - zero-search proof certificates
   - Lean 4
   - formal verification

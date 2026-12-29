@@ -13,7 +13,7 @@ int inv_s6[N6];
 
 int cycle_type_id6(const uint8_t a[6], const uint8_t b[6]) {
     uint8_t inva[6], p[6];
-    for (int i = 0; i < 6; ++i) inva[a[i]] = i;
+    for (int i = 0; i < 6; ++i) inva[a[i]] = static_cast<uint8_t>(i);
     for (int i = 0; i < 6; ++i) p[i] = inva[b[i]];
     bool vis[6] = {false};
     int cyc[6], nc = 0;
@@ -49,7 +49,7 @@ void init_s6() {
     do { memcpy(p6[idx++], p, 6); } while (next_permutation(p, p + 6));
     for (int i = 0; i < N6; ++i) {
         uint8_t ip[6];
-        for (int k = 0; k < 6; ++k) ip[p6[i][k]] = k;
+        for (int k = 0; k < 6; ++k) ip[p6[i][k]] = static_cast<uint8_t>(k);
         inv_s6[i] = lookup_p6(ip);
         for (int j = 0; j < N6; ++j) {
             uint8_t prod[6];
@@ -72,7 +72,7 @@ void init_s6() {
         for (int g = 0; g < N6; ++g) {
             if (mul_s6[mul_s6[g][z]][inv_s6[g]] == rep_c[c]) { conj_to_rep[z] = g; break; }
         }
-        assert(conj_to_rep[z] != -1);
+        if (conj_to_rep[z] == -1) { cerr << "ERROR: conj_to_rep missing for z=" << z << "\n"; exit(1); }
     }
 }
 
@@ -139,7 +139,7 @@ struct BitsetMCSDecider {
 
     void init(const vector<array<uint8_t, 7>>& U) {
         nv = (int)U.size();
-        assert(nv <= MAXV);
+        if (nv > MAXV) { cerr << "ERROR: nv=" << nv << " exceeds MAXV=" << MAXV << "\n"; exit(1); }
         nwords = (nv + 63) >> 6;
         vector<array<uint64_t, SW>> tg(nv, array<uint64_t, SW>{});
         vector<int> deg(nv, 0);
@@ -203,7 +203,7 @@ struct BitsetMCSDecider {
                 }
             }
         }
-        for (int i = 0; i < nv; ++i) memset(g[i], 0, sizeof(uint64_t) * nwords);
+        for (int i = 0; i < nv; ++i) memset(g[i], 0, sizeof(uint64_t) * static_cast<size_t>(nwords));
         for (int i = 0; i < nv; ++i) {
             int oi = perm[i];
             for (int j = i + 1; j < nv; ++j) {
@@ -287,8 +287,8 @@ struct BitsetMCSDecider {
                 }
                 if (c > max_c) {
                     max_c = c;
-                    assert(max_c < 64);
-                    memset(C[max_c], 0, sizeof(uint64_t) * nwords);
+                    if (max_c >= 64) { cerr << "ERROR: max_c=" << max_c << " >= 64\n"; exit(1); }
+                    memset(C[max_c], 0, sizeof(uint64_t) * static_cast<size_t>(nwords));
                 }
                 C[c][v >> 6] |= (1ULL << (v & 63));
             }
@@ -298,7 +298,7 @@ struct BitsetMCSDecider {
 
         // prefix holds union of C[1..c-1] (since C[c] is an independent set!)
         uint64_t prefix[SW];
-        memcpy(prefix, P, sizeof(uint64_t) * nwords);
+        memcpy(prefix, P, sizeof(uint64_t) * static_cast<size_t>(nwords));
         for (int c = max_c; c >= k_min; --c) {
             for (int w = 0; w < nwords; ++w) prefix[w] &= ~C[c][w];
             for (int w = 0; w < nwords; ++w) {
@@ -337,8 +337,10 @@ struct RefBBMC {
     static constexpr int MAXV = 320, SW = 5;
     int nv, nwords, target; uint64_t g[MAXV][SW]; bool found;
     void init(const vector<array<uint8_t, 7>>& U) {
-        nv = (int)U.size(); nwords = (nv + 63) >> 6;
-        for (int i = 0; i < nv; ++i) memset(g[i], 0, sizeof(uint64_t) * nwords);
+        nv = (int)U.size();
+        if (nv > MAXV) { cerr << "ERROR: nv=" << nv << " exceeds MAXV=" << MAXV << "\n"; exit(1); }
+        nwords = (nv + 63) >> 6;
+        for (int i = 0; i < nv; ++i) memset(g[i], 0, sizeof(uint64_t) * static_cast<size_t>(nwords));
         for (int i = 0; i < nv; ++i) for (int j = i + 1; j < nv; ++j) {
             int eq = 0; for (int k = 0; k < 7; ++k) eq += (U[i][k] == U[j][k]);
             if (eq <= 2) { g[i][j>>6] |= (1ULL<<(j&63)); g[j][i>>6] |= (1ULL<<(i&63)); }
@@ -347,10 +349,10 @@ struct RefBBMC {
     void expand(const uint64_t P[SW], int p_cnt, int cur_sz) {
         if (found || cur_sz + p_cnt < target) return;
         if (cur_sz == target) { found = true; return; }
-        uint64_t rem[SW]; memcpy(rem, P, sizeof(uint64_t)*nwords);
+        uint64_t rem[SW]; memcpy(rem, P, sizeof(uint64_t) * static_cast<size_t>(nwords));
         int order[MAXV], color[MAXV], k = 0, col = 0;
         while (k < p_cnt) {
-            col++; uint64_t avail[SW]; memcpy(avail, rem, sizeof(uint64_t)*nwords);
+            col++; uint64_t avail[SW]; memcpy(avail, rem, sizeof(uint64_t) * static_cast<size_t>(nwords));
             for (int w = 0; w < nwords; ++w) {
                 uint64_t a = avail[w];
                 while (a) {
@@ -362,7 +364,7 @@ struct RefBBMC {
                 }
             }
         }
-        uint64_t prefix[SW]; memcpy(prefix, P, sizeof(uint64_t)*nwords);
+        uint64_t prefix[SW]; memcpy(prefix, P, sizeof(uint64_t) * static_cast<size_t>(nwords));
         for (int i = p_cnt - 1; i >= 0; --i) {
             if (cur_sz + color[i] < target) return;
             int v = order[i]; prefix[v>>6] &= ~(1ULL<<(v&63));
@@ -372,14 +374,16 @@ struct RefBBMC {
         }
     }
     bool has_clique(int k) {
-        if (nv < k) return false; target = k; found = false;
+        if (nv < k) return false;
+        target = k;
+        found = false;
         uint64_t P[SW] = {0}; for (int i = 0; i < nv; ++i) P[i>>6] |= (1ULL<<(i&63));
         expand(P, nv, 0); return found;
     }
 };
 
 int main() {
-    omp_set_num_threads(4);
+    if (!getenv("OMP_NUM_THREADS")) omp_set_num_threads(min(4, omp_get_max_threads()));
     init_s6();
 
     vector<vector<array<uint8_t, 7>>> Cv(7);
@@ -390,9 +394,15 @@ int main() {
 
     vector<array<int, 16>> raw16;
     ifstream fin("all_m65_16.txt");
+    if (!fin.is_open()) { cerr << "ERROR: cannot open all_m65_16.txt\n"; return 1; }
     array<int, 16> arr;
     while (fin >> arr[0]) {
-        for (int i = 1; i < 16; ++i) fin >> arr[i];
+        for (int i = 1; i < 16; ++i) {
+            if (!(fin >> arr[i])) { cerr << "ERROR: truncated line in all_m65_16.txt\n"; return 1; }
+        }
+        for (int i = 0; i < 16; ++i) {
+            if (arr[i] < 0 || arr[i] >= N6) { cerr << "ERROR: invalid perm id " << arr[i] << "\n"; return 1; }
+        }
         raw16.push_back(arr);
     }
     cout << "Loaded " << raw16.size() << " S_6xS_6 size-16 codes." << endl;
@@ -415,7 +425,7 @@ int main() {
             vector<array<uint8_t, 7>> A;
             for (int id : codes16[ci].second) {
                 array<uint8_t, 7> a; a[0] = 0;
-                for (int k = 0; k < 6; ++k) a[k+1] = p6[id][k] + 1;
+                for (int k = 0; k < 6; ++k) a[k+1] = static_cast<uint8_t>(p6[id][k] + 1);
                 A.push_back(a);
             }
             for (int v = 1; v <= 6; ++v) {
@@ -455,7 +465,7 @@ int main() {
         A.reserve(16);
         for (int id : codes16[ci].second) {
             array<uint8_t, 7> a; a[0] = 0;
-            for (int k = 0; k < 6; ++k) a[k+1] = p6[id][k] + 1;
+            for (int k = 0; k < 6; ++k) a[k+1] = static_cast<uint8_t>(p6[id][k] + 1);
             A.push_back(a);
         }
 
@@ -533,6 +543,7 @@ int main() {
     cout << "  Hard 16-codes with sum_ub > 105: " << hard_orig_ids.size() << endl;
     cout << "=============================================" << endl;
     ofstream fhard("hard_m65_16_inv.txt");
+    if (!fhard.is_open()) { cerr << "ERROR: cannot open hard_m65_16_inv.txt for writing\n"; return 1; }
     for (int id : hard_orig_ids) fhard << id << "\n";
     return 0;
 }

@@ -8,7 +8,7 @@ int ctype_mat[N6][N6];
 
 int cycle_type_id6(const uint8_t a[6], const uint8_t b[6]) {
     uint8_t inva[6], p[6];
-    for (int i = 0; i < 6; ++i) inva[a[i]] = i;
+    for (int i = 0; i < 6; ++i) inva[a[i]] = static_cast<uint8_t>(i);
     for (int i = 0; i < 6; ++i) p[i] = inva[b[i]];
     bool vis[6] = {false};
     int cyc[6], nc = 0;
@@ -59,11 +59,11 @@ vector<int> canonical_s6_fast(const vector<int>& C) {
     for (int xi = 0; xi < m; ++xi) {
         if (sig[xi] != min_sig) continue;
         int x = C[xi];
-        for (int i = 0; i < 6; ++i) invx[p6[x][i]] = i;
+        for (int i = 0; i < 6; ++i) invx[p6[x][i]] = static_cast<uint8_t>(i);
         for (int k = 0; k < m; ++k)
             for (int i = 0; i < 6; ++i) shifted[k][i] = invx[p6[C[k]][i]];
         for (int g = 0; g < N6; ++g) {
-            for (int i = 0; i < 6; ++i) invg[p6[g][i]] = i;
+            for (int i = 0; i < 6; ++i) invg[p6[g][i]] = static_cast<uint8_t>(i);
             for (int k = 0; k < m; ++k) {
                 for (int i = 0; i < 6; ++i) img[i] = p6[g][shifted[k][invg[i]]];
                 cur[k] = lookup_p6(img);
@@ -85,8 +85,10 @@ struct CliqueEnumExact {
     long long nodes;
 
     void init(const vector<int>& verts, int min_ct) {
-        nv = (int)verts.size(); nwords = (nv + 63) >> 6;
-        for (int i = 0; i < nv; ++i) { orig_id[i] = verts[i]; memset(g[i], 0, sizeof(uint64_t)*nwords); }
+        nv = (int)verts.size();
+        if (nv > 550) { cerr << "ERROR: nv=" << nv << " exceeds 550\n"; exit(1); }
+        nwords = (nv + 63) >> 6;
+        for (int i = 0; i < nv; ++i) { orig_id[i] = verts[i]; memset(g[i], 0, sizeof(uint64_t) * static_cast<size_t>(nwords)); }
         for (int i = 0; i < nv; ++i) for (int j = i+1; j < nv; ++j)
             if (ctype_mat[orig_id[i]][orig_id[j]] >= min_ct) {
                 g[i][j>>6] |= (1ULL<<(j&63)); g[j][i>>6] |= (1ULL<<(i&63));
@@ -109,7 +111,7 @@ struct CliqueEnumExact {
         int k = 0, col = 0;
         while (k < sz) {
             col++;
-            uint64_t avail[10]; memcpy(avail, rem, sizeof(uint64_t)*nwords);
+            uint64_t avail[10]; memcpy(avail, rem, sizeof(uint64_t) * static_cast<size_t>(nwords));
             for (int w = 0; w < nwords; ++w) while (avail[w]) {
                 int bit = __builtin_ctzll(avail[w]), v = (w<<6)|bit;
                 order[k] = v; color[k] = col; k++;
@@ -142,9 +144,9 @@ struct ExactMC {
     vector<int> cur;
     int solve(const vector<array<uint8_t, 7>>& U, int lb = 0) {
         nv = (int)U.size(); if (nv == 0) return 0;
-        assert(nv <= 320);
+        if (nv > 320) { cerr << "ERROR: nv=" << nv << " exceeds 320\n"; exit(1); }
         nwords = (nv + 63) >> 6;
-        for (int i = 0; i < nv; ++i) memset(g[i], 0, sizeof(uint64_t)*nwords);
+        for (int i = 0; i < nv; ++i) memset(g[i], 0, sizeof(uint64_t) * static_cast<size_t>(nwords));
         for (int i = 0; i < nv; ++i) for (int j = i+1; j < nv; ++j) {
             int eq = 0; for (int k = 0; k < 7; ++k) eq += (U[i][k] == U[j][k]);
             if (eq <= 2) { g[i][j>>6] |= (1ULL<<(j&63)); g[j][i>>6] |= (1ULL<<(i&63)); }
@@ -167,7 +169,7 @@ struct ExactMC {
         int k = 0, col = 0;
         while (k < sz) {
             col++;
-            uint64_t avail[5]; memcpy(avail, rem, sizeof(uint64_t)*nwords);
+            uint64_t avail[5]; memcpy(avail, rem, sizeof(uint64_t) * static_cast<size_t>(nwords));
             for (int w = 0; w < nwords; ++w) while (avail[w]) {
                 int bit = __builtin_ctzll(avail[w]), v = (w<<6)|bit;
                 order[k] = v; color[k] = col; k++;
@@ -186,7 +188,7 @@ struct ExactMC {
 };
 
 int main() {
-    omp_set_num_threads(4);
+    if (!getenv("OMP_NUM_THREADS")) omp_set_num_threads(min(4, omp_get_max_threads()));
     uint8_t p[6] = {0,1,2,3,4,5};
     int idx = 0;
     do { memcpy(p6[idx++], p, 6); } while (next_permutation(p, p + 6));
@@ -202,7 +204,7 @@ int main() {
         vector<int> stab;
         for (int g = 0; g < N6; ++g) {
             uint8_t invg[6], img[6];
-            for (int i = 0; i < 6; ++i) invg[p6[g][i]] = i;
+            for (int i = 0; i < 6; ++i) invg[p6[g][i]] = static_cast<uint8_t>(i);
             for (int i = 0; i < 6; ++i) img[i] = p6[g][p6[p2][invg[i]]];
             if (memcmp(img, p6[p2], 6) == 0) stab.push_back(g);
         }
@@ -215,7 +217,7 @@ int main() {
             vector<int> orb;
             for (int g : stab) {
                 uint8_t invg[6], img[6];
-                for (int i = 0; i < 6; ++i) invg[p6[g][i]] = i;
+                for (int i = 0; i < 6; ++i) invg[p6[g][i]] = static_cast<uint8_t>(i);
                 for (int i = 0; i < 6; ++i) img[i] = p6[g][p6[z][invg[i]]];
                 int zi = lookup_p6(img);
                 if (!vis[zi]) { vis[zi] = 1; orb.push_back(zi); }
@@ -255,6 +257,7 @@ int main() {
 
     // Save them to disk so we can inspect/verify/re-use!
     ofstream fout("all_m65_17.txt");
+    if (!fout.is_open()) { cerr << "ERROR: cannot open all_m65_17.txt for writing\n"; return 1; }
     vector<vector<int>> codes17(unique_17.begin(), unique_17.end());
     for (const auto& C : codes17) {
         for (size_t i = 0; i < C.size(); ++i) fout << C[i] << (i + 1 == C.size() ? "\n" : " ");
@@ -285,7 +288,7 @@ int main() {
         vector<array<uint8_t, 7>> A;
         for (int id : C) {
             array<uint8_t, 7> a; a[0] = 0;
-            for (int k = 0; k < 6; ++k) a[k+1] = p6[id][k] + 1;
+            for (int k = 0; k < 6; ++k) a[k+1] = static_cast<uint8_t>(p6[id][k] + 1);
             A.push_back(a);
         }
         int sum_unc = 17, sum_cap = 17;
