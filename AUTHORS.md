@@ -1,9 +1,11 @@
-# Authors and Disclosure of AI Assistance
+# Authors, Maintainer Role, and AI-Assistance Disclosure
 
-## Author
-- **Haotian Wang** (GitHub: [`Vvynot`](https://github.com/Vvynot))
+- **Project Organizer & Maintainer:** Haotian Wang (`Vvynot` / `VyMath`)
+  - GitHub noreply contact: `215353709+Vvynot@users.noreply.github.com`
+  - Role: project direction, repository organization, release maintenance, public archival, and workflow governance.
 
-No institutional endorsement, external collaborators, or external affiliations are claimed in this archive.
-
-## Disclosure of Automated and AI Assistance
-AI assistants and automated search/verification tools (C++/OpenMP Tomita MCS solvers, zero-search certificate generators and verifiers, AddressSanitizer/UBSan, Python/OR-Tools CP-SAT cross-checks, Lean 4.37.1, and automated prior-art auditing) were used in developing the slice-decomposition strategy, engineering the provers and zero-search certificates, formalizing the structural core and lower bound in Lean 4, and conducting prior-art verification. Every single one of the 3,479 computational cases and all 3 $S_6$ classifications is backed by deterministic, zero-search independently checkable proof certificates (`certificates/verify_s6_cert.cpp` and `certificates/verify_full_cert.cpp`).
+## Transparent Role & AI Disclosure
+- **Mathematical discovery, proof/algorithm construction, formalization, verification scripting, and technical auditing** in this repository were **primarily performed by AI agents** operating under human project organization and maintenance.
+- `Haotian Wang` is listed in human-only repository/archival metadata fields (`CITATION.cff`, `.zenodo.json`) as the responsible human maintainer; this listing does **not** claim manual human derivation of the proofs or domain-expert human mathematician peer review.
+- **Human peer review status:** No external human mathematician peer review has been performed on this archive. Verification rests on the Lean 4.37.1 structural core + lower bound (`PermCodeM75.lean`, 1,219 lines, `0 sorry`) and the standalone zero-search C++17 certificate checkers (`verify_s6_cert.cpp`, 450 lines; `verify_full_cert.cpp`, 682 lines).
+- No institutional endorsement, academic affiliation, or external co-authorship is claimed.

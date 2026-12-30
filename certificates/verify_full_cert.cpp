@@ -515,7 +515,25 @@ static uint32_t read_u32(FILE* fp) {
 
 int main(int argc, char** argv) {
     if (!getenv("OMP_NUM_THREADS")) omp_set_num_threads(min(4, omp_get_max_threads()));
-    string cert_path = (argc >= 2) ? argv[1] : "m75_cert.bin.zst";
+    bool allow_partial = false;
+    string cert_path = "m75_cert.bin.zst";
+    bool got_path = false;
+    for (int i = 1; i < argc; ++i) {
+        string arg = argv[i];
+        if (arg == "--allow-partial") {
+            allow_partial = true;
+        } else if (!arg.empty() && arg[0] == '-') {
+            cerr << "FAIL: unknown option " << arg << "\n"
+                 << "Usage: " << argv[0] << " [--allow-partial] <cert.bin[.zst|.gz]>\n";
+            return 1;
+        } else if (!got_path) {
+            cert_path = arg;
+            got_path = true;
+        } else {
+            cerr << "FAIL: unexpected extra argument " << arg << "\n";
+            return 1;
+        }
+    }
     double t0 = omp_get_wtime();
     init_tables();
 
@@ -548,6 +566,16 @@ int main(int argc, char** argv) {
     if (memcmp(magic, "M75C0001", 8) != 0) { cerr << "FAIL: bad magic\n"; return 1; }
     uint32_t n18 = read_u32(fp), n17 = read_u32(fp), n16_all = read_u32(fp), n16_inv = read_u32(fp);
     if (n18 != 12 || n17 != 229 || n16_all != 6431) { cerr << "FAIL: header mismatch\n"; return 1; }
+    if (n16_inv == 0 || n16_inv > 3238) {
+        cerr << "FAIL: invalid Stage-4 count n16_inv=" << n16_inv << " (must be in 1..3238)\n";
+        return 1;
+    }
+    if (n16_inv != 3238 && !allow_partial) {
+        cerr << "FAIL: partial certificate (n16_inv=" << n16_inv
+             << " != 3238); default full verification strictly requires all 3,479 cases. "
+             << "Pass --allow-partial to test a partial archive explicitly.\n";
+        return 1;
+    }
 
     // Section A: Verify 6,431 -> 3,238 inversion-symmetry reduction witnesses (ZERO search!)
     struct InvRow { uint8_t is_rep; uint16_t rep_id, g, h; uint8_t do_inv; };
@@ -629,7 +657,8 @@ int main(int argc, char** argv) {
     verify_stage("Stage3_Size17", 4, c17, 17, 105);
 
     if (n16_inv != 3238) {
-        cout << "NOTE: partial test archive (" << n16_inv << " / 3238 Stage-4 cases)" << endl;
+        cout << "WARNING: --allow-partial enabled (" << n16_inv
+             << " / 3238 Stage-4 cases; NOT a complete M(7,5) <= 105 proof!)" << endl;
     }
     vector<vector<int>> c16_reps;
     c16_reps.reserve(n16_inv);

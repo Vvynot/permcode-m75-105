@@ -30,7 +30,7 @@ Let $M(n, d)$ denote the maximum cardinality of a permutation code $C \subseteq 
 
 ## Limitations
 - Exact value of $M(7, 5) \in [78, 105]$ remains open.
-- The 3,479 finite branch-and-bound certificates are verified by an audited ~200-line zero-search C++ verifier (`certificates/verify_full_cert.cpp`) rather than inside the Lean 4 kernel.
+- The 3,479 finite branch-and-bound certificates are verified by an audited 682-line zero-search C++ verifier (`certificates/verify_full_cert.cpp`) rather than inside the Lean 4 kernel.
 
 ## References
 1. M. Deza and S. A. Vanstone, *Bounds for permutation arrays*, J. Statist. Plann. Inference **2** (1978), 197–209.
@@ -42,3 +42,10 @@ Let $M(n, d)$ denote the maximum cardinality of a permutation code $C \subseteq 
 ## Date of Public Disclosure
 - Initial public GitHub release (`v1.0.0`, commit `9e24d971f1f3ef500024bffd3ccea285699a8da7`): **2026-12-29T14:44:15Z**.
 - Audited & zero-search certified release (`v2.0.0`, adding Lean `>= 78` & clique-splitting lemma, zero-warning hardened C++, full 3,479-case & $S_6$ zero-search proof certificates, cross-compiler verification, and corrected documentation): **2026-12-29 UTC**.
+
+
+## Verifier Strictness & Audit Notes (`v2.1.0`)
+- `certificates/verify_s6_cert.cpp` (450 lines) and `certificates/verify_full_cert.cpp` (682 lines) perform zero-search verification.
+- By default, `./verify_full_cert` strictly requires all `3,479` cases (`12 + 229 + 3,238`) and exits nonzero (`1`) on any partial archive (`n16_inv != 3238`); testing a partial archive requires passing `--allow-partial` explicitly (which still omits the `CERTIFIED THEOREM` banner).
+- An audit up to `2026-12-30 UTC` found no actively maintained public online bound table for Hamming-metric $M(n,d)$ permutation codes (existing 2012/2014 tables are static paper tables). Absence from searched channels does not establish global nonexistence.
+- AI-driven research disclosure: algorithm engineering, certificate tooling, Lean 4 formalization, and auditing were primarily performed by AI agents under human project organization and maintenance (`Haotian Wang`); no external human mathematician peer review has occurred.

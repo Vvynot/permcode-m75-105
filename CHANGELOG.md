@@ -2,6 +2,12 @@
 
 Git history and `v1.0.0` are preserved unmodified. All corrections and upgrades are published via new commits and versioned releases.
 
+## [2.1.0] - 2026-12-30
+- Hardened `certificates/verify_full_cert.cpp` (682 lines): default verification now strictly requires all `3,479` cases (`n16_inv == 3238`) and exits nonzero (`1`) on any partial archive; partial test archives require passing `--allow-partial` explicitly (and still omit `CERTIFIED THEOREM`).
+- Corrected documentation line-count references (`verify_s6_cert.cpp`: 450 lines; `verify_full_cert.cpp`: 682 lines, replacing earlier `~200-line` wording).
+- Fixed the `workflow_dispatch` full-verification job in `.github/workflows/verify.yml` to verify `m75_cert.bin.zst` SHA-256 directly, run a strict partial-header rejection test, and verify all 3,479 cases with `g++-14 -O3 -Werror`.
+- Updated `AUTHORS.md`, `RESULTS.md`, and `.zenodo.json` to transparently state AI-agent authorship/auditing under human project organization and maintenance (`Haotian Wang`), with no external human mathematician peer review.
+
 ## [2.0.1] - 2026-12-30
 - Transferred repository from `Vvynot/permcode-m75-105` to `VyMath/permcode-m75-105` (GitHub permanently redirects the original URL; full commit and prior release history preserved unchanged).
 - Added `.zenodo.json` (`upload_type: "software"`, MIT license, scope boundaries, provenance, and AI-role disclosure) and updated `CITATION.cff` / `README.md` / `REPRODUCIBILITY.md` to canonical `VyMath` URLs for permanent Zenodo DOI archival.

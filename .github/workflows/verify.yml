@@ -55,7 +55,7 @@ jobs:
   verify-full-3479-cases:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update && sudo apt-get install -y g++-14 zstd
@@ -63,8 +63,11 @@ jobs:
         working-directory: certificates
         run: |
           gh release download v2.0.0 --repo "${{ github.repository }}" --pattern "m75_cert.bin.zst"
-          sha256sum -c SHA256SUMS --ignore-missing
-          g++-14 -std=c++17 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Werror -O2 -fopenmp verify_full_cert.cpp -o verify_full_cert
+          echo "d33e76029dd4848272b237a26444b3490e6d405c2d8faa287fd15bcc8e443ff7  m75_cert.bin.zst" | sha256sum -c -
+          g++-14 -std=c++17 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -Werror -O3 -fopenmp verify_full_cert.cpp -o verify_full_cert
+          python3 -c "import struct; open('/tmp/partial_hdr.bin','wb').write(b'M75C0001'+struct.pack('<IIII',12,229,6431,10))"
+          ! ./verify_full_cert /tmp/partial_hdr.bin
+          rm -f /tmp/partial_hdr.bin
           ./verify_full_cert m75_cert.bin.zst
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
