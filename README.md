@@ -1,5 +1,7 @@
 # Improved Upper Bound for Permutation Codes: $78 \le M(7, 5) \le 105$
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25777466.svg)](https://doi.org/10.5281/zenodo.25777466)
+
 This archive establishes the upper bound
 $$78 \le M(7, 5) \le 105$$
 for permutation codes in $S_7$ of minimum Hamming distance $5$, improving the standing published upper bound $M(7, 5) \le 122$ of Montemanni, Barta, and Smith (ICIAC-14, 2014) by **17 codewords** (a 38.6% reduction of the open interval $[78, 122]$), together with complete $(S_6 \times S_6)$ and $(S_6 \times S_6) \rtimes C_2$ classifications of all $(6, 5)$-codes in $S_6$ of sizes $18$, $17$, and $16$.
