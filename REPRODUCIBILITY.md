@@ -2,7 +2,7 @@
 
 ## 1. Clean-Room Lean 4 Structural Core + Lower Bound `>= 78`
 ```bash
-git clone https://github.com/Vvynot/permcode-m75-105.git
+git clone https://github.com/VyMath/permcode-m75-105.git
 cd permcode-m75-105/lean
 lake exe cache get
 lake build MathProof.PermCodeM75
@@ -23,7 +23,7 @@ zstd -dc s6_cert.bin.zst > s6_cert.bin
 ```
 
 ## 3. Zero-Search Verification of ALL 3,479 Upper-Bound Cases (~20 min on 4 threads)
-Download `m75_cert.bin.zst` (858 MiB) from the [v2.0.0 GitHub Release](https://github.com/Vvynot/permcode-m75-105/releases/tag/v2.0.0) and check its SHA-256 against `certificates/SHA256SUMS`:
+Download `m75_cert.bin.zst` (858 MiB) from the [v2.0.0 GitHub Release](https://github.com/VyMath/permcode-m75-105/releases/tag/v2.0.0) and check its SHA-256 against `certificates/SHA256SUMS`:
 ```bash
 sha256sum -c SHA256SUMS --ignore-missing
 g++ -std=c++17 -Wall -Wextra -Wpedantic -Wshadow -Wconversion -O2 -fopenmp verify_full_cert.cpp -o verify_full_cert

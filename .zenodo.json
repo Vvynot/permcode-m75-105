@@ -1,0 +1,22 @@
+{
+  "upload_type": "software",
+  "access_right": "open",
+  "license": "MIT",
+  "title": "An Improved Upper Bound for Permutation Codes: M(7, 5) <= 105 with Complete Zero-Search Proof Certificates and Lean 4 Structural Core",
+  "creators": [
+    {
+      "name": "Wang, Haotian"
+    }
+  ],
+  "description": "Establishes the improved upper bound M(7, 5) <= 105 for permutation codes of length 7 and minimum Hamming distance 5 (improving the 2014 bound 122 of Montemanni, Barta, and Smith by 17), together with complete exact classifications of (6, 5) permutation codes of sizes 18, 17, and 16 (12, 229, and 6,431 isometry classes; 7, 117, and 3,238 up to inversion). Includes a 1,219-line pure-kernel Lean 4 module (PermCodeM75.lean, zero sorry, standard axioms only) formalizing the slice/inversion reduction, clique-split bound, and lower bound M(7, 5) >= 78; the 4.51 MiB zero-search S_6 classification certificate (certificates/s6_cert.bin.zst); and warning-free C++ solvers and zero-search verifiers tested under GCC 11, GCC 14 (-Werror), and Apple Clang 21 (arm64). Note: the 858 MiB complete zero-search M(7, 5) <= 105 proof certificate m75_cert.bin.zst (SHA-256 d33e76029dd4848272b237a26444b3490e6d405c2d8faa287fd15bcc8e443ff7, verifying all 3,479 cases without search) is hosted as a GitHub Release asset at https://github.com/VyMath/permcode-m75-105/releases/tag/v2.0.0. Scope boundary: the exhaustive <= 105 verification is performed by the independent zero-search C++ checker verify_full_cert.cpp, not inside the Lean 4 kernel.",
+  "keywords": [
+    "permutation codes",
+    "Hamming distance",
+    "M(7, 5)",
+    "exact classification",
+    "zero-search proof certificates",
+    "Lean 4",
+    "formal verification"
+  ],
+  "notes": "Initial GitHub public disclosure (v1.0.0): 2026-12-29T14:44:15Z under Vvynot/permcode-m75-105; v2.0.0 (with 858 MiB m75_cert.bin.zst asset, SHA-256 d33e76029dd4848272b237a26444b3490e6d405c2d8faa287fd15bcc8e443ff7): 2026-12-29T18:10:42Z; transferred to VyMath/permcode-m75-105 on 2026-12-30 with permanent GitHub redirects preserved. AI systems assisted with algorithm engineering, C++ hardening, certificate tooling, Lean 4 formalization, and independent auditing under human direction; see AUTHORS.md."
+}

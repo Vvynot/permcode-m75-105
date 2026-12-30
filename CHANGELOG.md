@@ -2,6 +2,11 @@
 
 Git history and `v1.0.0` are preserved unmodified. All corrections and upgrades are published via new commits and versioned releases.
 
+## [2.0.1] - 2026-12-30
+- Transferred repository from `Vvynot/permcode-m75-105` to `VyMath/permcode-m75-105` (GitHub permanently redirects the original URL; full commit and prior release history preserved unchanged).
+- Added `.zenodo.json` (`upload_type: "software"`, MIT license, scope boundaries, provenance, and AI-role disclosure) and updated `CITATION.cff` / `README.md` / `REPRODUCIBILITY.md` to canonical `VyMath` URLs for permanent Zenodo DOI archival.
+- Regenerated `SHA256SUMS`. No changes to Lean 4 proofs, C++ provers/verifiers, or mathematical theorems.
+
 ## [2.0.0] - 2026-12-29
 ### Complete Zero-Search Proof Certificates & Lean 4 Upgrades
 - **Added 100% complete zero-search proof certificates (`certificates/`):**
